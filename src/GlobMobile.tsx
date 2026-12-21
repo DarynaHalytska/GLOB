@@ -229,8 +229,8 @@ export default function GlobMobile(props) {
         petIdleHappyFile,
         petReactSadFile,
         petIdleSadFile,
-        petZoom = 1.12,
-        petOffsetY = 3,
+        petZoom = 1.5,
+        petOffsetY = -2,
         video,
         poster,
         endSound,
@@ -354,7 +354,7 @@ export default function GlobMobile(props) {
     useEffect(() => {
         const el = slotRef.current
         if (!el || typeof ResizeObserver === "undefined") return
-        const ro = new ResizeObserver(([e]) => setSlotW(e.contentRect.width))
+        const ro = new ResizeObserver(([e]) => setSlotW(Math.min(e.contentRect.width, e.contentRect.height)))
         ro.observe(el)
         const onResize = () => setVp({ w: window.innerWidth, h: window.innerHeight })
         onResize()
@@ -365,7 +365,7 @@ export default function GlobMobile(props) {
         }
     }, [])
 
-    const compactRing = Math.round(Math.max(84, slotW * 0.6))
+    const compactRing = Math.round(Math.max(84, slotW * 0.66))
     const fullRing = Math.round(Math.min(vp.w * 0.68, 300))
     const big = fs === "opening" || fs === "full" || fs === "closing"
     const ringSize = big ? fullRing : compactRing
@@ -684,8 +684,8 @@ export default function GlobMobile(props) {
                     </button>
                 </header>
 
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 14 }}>
-                    {/* pet square */}
+                <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 14 }}>
+                    {/* pet hero */}
                     <div
                         className="gm-item gm-press"
                         data-stagger
@@ -693,12 +693,42 @@ export default function GlobMobile(props) {
                             ...card,
                             background: c.pet,
                             position: "relative",
-                            aspectRatio: "1 / 1",
+                            height: 224,
                             overflow: "hidden",
+                            display: "flex",
                             animationDelay: "60ms",
                         }}
                     >
-                        <div style={{ position: "absolute", left: 8, right: 8, top: 12, bottom: 60 }}>
+                        <div
+                            aria-hidden="true"
+                            style={{
+                                position: "absolute",
+                                left: "26%",
+                                top: "58%",
+                                width: 220,
+                                height: 220,
+                                transform: "translate(-50%, -50%)",
+                                borderRadius: "50%",
+                                background: `radial-gradient(circle, ${dark ? "rgba(142,108,240,.35)" : "rgba(142,108,240,.22)"} 0%, transparent 65%)`,
+                                pointerEvents: "none",
+                            }}
+                        />
+                        <div
+                            aria-hidden="true"
+                            style={{
+                                position: "absolute",
+                                left: "26%",
+                                bottom: 18,
+                                width: 120,
+                                height: 16,
+                                transform: "translateX(-50%)",
+                                borderRadius: "50%",
+                                background: dark ? "rgba(0,0,0,.35)" : "rgba(60,80,20,.12)",
+                                filter: "blur(4px)",
+                                pointerEvents: "none",
+                            }}
+                        />
+                        <div style={{ position: "relative", width: "54%", height: "100%", flexShrink: 0, animation: "gm-float 4.5s ease-in-out infinite" }}>
                             <GlobPet
                                 defaultFile={petDefaultFile}
                                 reactHappyFile={petReactHappyFile}
@@ -712,38 +742,86 @@ export default function GlobMobile(props) {
                                 style={{ width: "100%", height: "100%" }}
                             />
                         </div>
-                        <div style={{ position: "absolute", left: 14, right: 14, bottom: 14 }}>
-                            <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 7 }}>
-                                <span style={{ fontSize: 16, fontWeight: 700, fontFamily: DISPLAY }}>Глоб</span>
-                                <span style={{ fontSize: 11, fontWeight: 600, color: c.muted }}>{moodWord[mood]}</span>
+                        <div
+                            style={{
+                                position: "relative",
+                                flex: 1,
+                                minWidth: 0,
+                                padding: "22px 20px 20px 0",
+                                display: "flex",
+                                flexDirection: "column",
+                                justifyContent: "space-between",
+                            }}
+                        >
+                            <div>
+                                <div style={{ fontSize: 12, fontWeight: 600, color: c.muted, marginBottom: 2 }}>Твій улюбленець</div>
+                                <div style={{ fontSize: 28, fontWeight: 700, fontFamily: DISPLAY, letterSpacing: "-0.01em", lineHeight: 1.1 }}>Глоб</div>
                             </div>
-                            <div
-                                role="meter"
-                                aria-label="Настрій Глоба"
-                                aria-valuemin={0}
-                                aria-valuemax={100}
-                                aria-valuenow={moodShare[mood]}
-                                style={{ height: 8, borderRadius: 8, background: dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.85)", overflow: "hidden" }}
-                            >
+                            <div>
                                 <div
+                                    key={mood}
                                     style={{
-                                        height: "100%",
-                                        width: `${moodShare[mood]}%`,
-                                        borderRadius: 8,
-                                        background: c.accent,
-                                        transition: `width .9s ${EASE}`,
+                                        display: "inline-flex",
+                                        alignItems: "center",
+                                        gap: 6,
+                                        padding: "6px 11px",
+                                        borderRadius: 99,
+                                        background: dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.85)",
+                                        fontSize: 13,
+                                        fontWeight: 700,
+                                        marginBottom: 12,
+                                        animation: `gm-icon .5s ${SPRING}`,
                                     }}
-                                />
+                                >
+                                    <span style={{ width: 8, height: 8, borderRadius: 8, background: mood === "sad" ? "#8E6CF0" : c.accent }} />
+                                    {moodWord[mood].charAt(0).toUpperCase() + moodWord[mood].slice(1)}
+                                </div>
+                                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 600, color: c.muted, marginBottom: 6 }}>
+                                    <span>Настрій</span>
+                                    <span style={{ fontVariantNumeric: "tabular-nums" }}>{moodShare[mood]}%</span>
+                                </div>
+                                <div
+                                    role="meter"
+                                    aria-label="Настрій Глоба"
+                                    aria-valuemin={0}
+                                    aria-valuemax={100}
+                                    aria-valuenow={moodShare[mood]}
+                                    style={{ position: "relative", height: 10, borderRadius: 10, background: dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.85)" }}
+                                >
+                                    <div
+                                        style={{
+                                            height: "100%",
+                                            width: `${moodShare[mood]}%`,
+                                            borderRadius: 10,
+                                            background: "linear-gradient(90deg, #8E6CF0, #C3DD6C)",
+                                            transition: `width .9s ${EASE}`,
+                                        }}
+                                    />
+                                    <div
+                                        style={{
+                                            position: "absolute",
+                                            top: "50%",
+                                            left: `${moodShare[mood]}%`,
+                                            width: 16,
+                                            height: 16,
+                                            borderRadius: 16,
+                                            background: "#fff",
+                                            border: `3px solid ${c.accent}`,
+                                            boxShadow: "0 2px 6px rgba(0,0,0,.18)",
+                                            transform: "translate(-80%, -50%)",
+                                            transition: `left .9s ${EASE}`,
+                                        }}
+                                    />
+                                </div>
                             </div>
                         </div>
                     </div>
-
                     {/* timer square */}
                     <div
                         ref={slotRef}
                         className="gm-item"
                         data-stagger
-                        style={{ position: "relative", aspectRatio: "1 / 1", animationDelay: "120ms" }}
+                        style={{ position: "relative", aspectRatio: "16 / 10", animationDelay: "120ms" }}
                     >
                         {fs !== "compact" && (
                             <div
@@ -1240,6 +1318,21 @@ export default function GlobMobile(props) {
                 </div>
             </div>
 
+            <div
+                aria-hidden="true"
+                style={{
+                    position: "fixed",
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: `calc(env(safe-area-inset-bottom) + ${110 + tabBarLift}px)`,
+                    background: `linear-gradient(to top, ${c.bg} 0%, ${c.bg} 38%, ${dark ? "rgba(13,16,12,0)" : "rgba(240,253,227,0)"} 100%)`,
+                    pointerEvents: "none",
+                    zIndex: 899,
+                    opacity: fs === "compact" ? 1 : 0,
+                    transition: "opacity .4s ease",
+                }}
+            />
             {/* ===================== TAB BAR ===================== */}
             <nav
                 aria-label="Розділи"
