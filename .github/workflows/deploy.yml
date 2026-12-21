@@ -1,0 +1,62 @@
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Відео, обкладинка і звук завантажуються з Framer один раз і зберігаються в репозиторії.
+      - name: Fetch media (first run only)
+        run: |
+          mkdir -p public/media
+          if [ ! -f public/media/rain.mp4 ]; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+            curl -fsSL -o /tmp/rain.mov https://framerusercontent.com/assets/voz1BSEWpOTR6l8cnZWpmm85ky8.mov
+            ffmpeg -y -loglevel error -i /tmp/rain.mov -vf "scale=-2:720" -c:v libx264 -preset slow -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -movflags +faststart public/media/rain.mp4
+            curl -fsSL -o /tmp/poster.png https://framerusercontent.com/assets/uIjYCkd4tp8Lo5k8y79eRijPFKc.png
+            ffmpeg -y -loglevel error -i /tmp/poster.png -vf "scale=1280:-2" -q:v 4 public/media/poster.jpg
+            curl -fsSL -o public/media/done.mp3 https://framerusercontent.com/assets/CtwilLELkdv0d9Inm8QsclxGI.mp3
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add public/media
+            git commit -m "Add media assets"
+            git push
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

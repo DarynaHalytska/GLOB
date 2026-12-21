@@ -1,0 +1,15 @@
+{
+  "name": "GLOB",
+  "short_name": "GLOB",
+  "description": "Pomodoro-трекер завдань із віртуальним улюбленцем Глобом",
+  "lang": "uk",
+  "start_url": "/GLOB/",
+  "scope": "/GLOB/",
+  "display": "standalone",
+  "background_color": "#F0FDE3",
+  "theme_color": "#F0FDE3",
+  "icons": [
+    { "src": "/GLOB/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/GLOB/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
