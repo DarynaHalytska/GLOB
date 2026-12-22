@@ -162,7 +162,7 @@ function HatLeaf({ mode }: { mode: "top" | "behind" }) {
             </g>
         )
     return (
-        <g transform="translate(306 18) scale(-0.68 0.68)">
+        <g transform="translate(320 14) scale(-0.8 0.8)">
             <LeafShape w={6} />
         </g>
     )
@@ -221,8 +221,8 @@ export function MiniGlob({ hat, size = 84 }: { hat?: string; size?: number }) {
                 <Grain id={g} f={0.5} o={0.2} />
             </defs>
             <g filter={`url(#${g})`}>
-                <path d="M 120 230 Q 100 250 112 276" fill="none" stroke={C.purpleDark} strokeWidth={22} strokeLinecap="round" />
-                <path d="M 392 230 Q 412 250 400 276" fill="none" stroke={C.purpleDark} strokeWidth={22} strokeLinecap="round" />
+                <rect x="116" y="226" width="34" height="56" rx="17" fill={C.purpleDark} {...ink(4)} />
+                <rect x="362" y="226" width="34" height="56" rx="17" fill={C.purpleDark} {...ink(4)} />
                 <g transform="translate(322 48) scale(-0.92 0.92)">
                     <LeafShape />
                 </g>

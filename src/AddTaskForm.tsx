@@ -1,6 +1,7 @@
 //Written with the help of Claude. Reviewed by Daryna Halytska
 import { useState, useEffect, useRef } from "react"
 import { addPropertyControls, ControlType } from "framer"
+import { LeafIcon } from "./Art.tsx"
 import { DIFF, logTaskAdded, type Difficulty, type Subtask } from "./game.ts"
 
 const TASKS_KEY = "glob:tasks"
@@ -873,7 +874,7 @@ export default function AddTaskForm(props) {
                                     {d === "boss" ? "⚔ " : ""}
                                     {DIFF[d].label}
                                 </span>
-                                <span style={{ fontSize: 11, opacity: 0.65, fontWeight: 600 }}>+{DIFF[d].xp} XP · +{DIFF[d].leaves} 🍃</span>
+                                <span style={{ fontSize: 11, opacity: 0.65, fontWeight: 600, display: "inline-flex", alignItems: "center", gap: 3 }}>+{DIFF[d].xp} XP · +{DIFF[d].leaves} <LeafIcon size={11} /></span>
                             </button>
                         )
                     })}

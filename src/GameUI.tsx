@@ -436,7 +436,10 @@ export function ShopScreen({ game, c, dark, card }: { game: GameState; c: Pal; d
                 </div>
                 <div style={{ textAlign: "right", fontSize: 12, fontWeight: 600, opacity: 0.9, lineHeight: 1.5 }}>
                     Задачі, фокус
-                    <br />і квести дають 🍃
+                    <br />
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
+                        і квести дають <LeafIcon size={14} />
+                    </span>
                 </div>
             </div>
             <div data-stagger className="gm-noscroll" style={{ display: "flex", gap: 8, overflowX: "auto", margin: "-10px -16px 4px", padding: "10px 16px 14px", scrollbarWidth: "none" }}>
