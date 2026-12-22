@@ -1,6 +1,7 @@
 //Written with the help of Claude. Reviewed by Daryna Halytska
 import { useState, useEffect, useRef } from "react"
 import { addPropertyControls, ControlType } from "framer"
+import { DIFF, logTaskAdded, type Difficulty, type Subtask } from "./game.ts"
 
 const TASKS_KEY = "glob:tasks"
 const TASKS_EVENT = "glob:tasks-changed"
@@ -166,6 +167,15 @@ export default function AddTaskForm(props) {
         initialTask ? (initialTask.deadline ?? "") : todayISO()
     )
     const [submitted, setSubmitted] = useState(false)
+    const [difficulty, setDifficulty] = useState<Difficulty>(initialTask?.difficulty ?? "easy")
+    const [subtasks, setSubtasks] = useState<Subtask[]>(initialTask?.subtasks ?? [])
+    const [newSub, setNewSub] = useState("")
+    const addSub = () => {
+        const t = newSub.trim()
+        if (!t) return
+        setSubtasks((list) => [...list, { id: makeId(), title: t.slice(0, 80), done: false }])
+        setNewSub("")
+    }
 
     const [listOpen, setListOpen] = useState(false)
     const [editingCat, setEditingCat] = useState<string | null>(null)
@@ -272,6 +282,9 @@ export default function AddTaskForm(props) {
         setDescription("")
         setCategory(categories[0] ?? "")
         setDeadline(todayISO())
+        setDifficulty("easy")
+        setSubtasks([])
+        setNewSub("")
         setSubmitted(false)
         closeList()
     }
@@ -291,6 +304,8 @@ export default function AddTaskForm(props) {
                 description: description.trim(),
                 category,
                 deadline: deadline || null,
+                difficulty,
+                subtasks,
             }
             writeJSON(
                 TASKS_KEY,
@@ -305,8 +320,12 @@ export default function AddTaskForm(props) {
                 deadline: deadline || null,
                 done: false,
                 createdAt: new Date().toISOString(),
+                doneAt: null,
+                difficulty,
+                subtasks,
             }
             writeJSON(TASKS_KEY, [...tasks, task])
+            logTaskAdded()
         }
         if (typeof window !== "undefined") {
             window.dispatchEvent(new CustomEvent(TASKS_EVENT, { detail: task }))
@@ -821,6 +840,96 @@ export default function AddTaskForm(props) {
                         )}
                     </div>
                 )}
+            </div>
+
+            <div>
+                <span style={label}>Складність</span>
+                <div role="radiogroup" aria-label="Складність" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 8 }}>
+                    {(Object.keys(DIFF) as Difficulty[]).map((d) => {
+                        const on = difficulty === d
+                        return (
+                            <button
+                                key={d}
+                                type="button"
+                                role="radio"
+                                aria-checked={on}
+                                className="glob-diff"
+                                onClick={() => setDifficulty(d)}
+                                style={{
+                                    padding: "10px 6px",
+                                    borderRadius: 14,
+                                    border: `2px solid ${on ? DIFF[d].color : "transparent"}`,
+                                    background: on ? `color-mix(in srgb, ${DIFF[d].color} 18%, white)` : "var(--field)",
+                                    color: "var(--text)",
+                                    fontFamily: "inherit",
+                                    cursor: "pointer",
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    alignItems: "center",
+                                    gap: 2,
+                                }}
+                            >
+                                <span style={{ fontSize: 14, fontWeight: 700 }}>
+                                    {d === "boss" ? "⚔ " : ""}
+                                    {DIFF[d].label}
+                                </span>
+                                <span style={{ fontSize: 11, opacity: 0.65, fontWeight: 600 }}>+{DIFF[d].xp} XP · +{DIFF[d].leaves} 🍃</span>
+                            </button>
+                        )
+                    })}
+                </div>
+                {difficulty === "boss" && (
+                    <div style={{ fontSize: 12, marginTop: 8, opacity: 0.7, lineHeight: 1.4 }}>
+                        Розбий боса на підзадачі: кожна знімає йому здоровʼя, а остання перемагає.
+                    </div>
+                )}
+            </div>
+
+            <div>
+                <span style={label}>Підзадачі {subtasks.length > 0 && <span style={{ opacity: 0.5 }}>· {subtasks.length}</span>}</span>
+                {subtasks.length > 0 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 8 }}>
+                        {subtasks.map((st, i) => (
+                            <div key={st.id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 8px 8px 12px", borderRadius: 12, background: "var(--field)" }}>
+                                <span style={{ fontSize: 12, fontWeight: 700, opacity: 0.45, width: 16 }}>{i + 1}</span>
+                                <span style={{ flex: 1, fontSize: 14, textDecoration: st.done ? "line-through" : "none", opacity: st.done ? 0.55 : 1 }}>{st.title}</span>
+                                <button
+                                    type="button"
+                                    aria-label={`Прибрати підзадачу «${st.title}»`}
+                                    onClick={() => setSubtasks((l) => l.filter((x) => x.id !== st.id))}
+                                    style={{ ...iconBtn, opacity: 0.55 }}
+                                >
+                                    <CrossIcon />
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                )}
+                <div style={{ display: "flex", gap: 8 }}>
+                    <input
+                        className="glob-field"
+                        value={newSub}
+                        placeholder="Новий крок…"
+                        aria-label="Нова підзадача"
+                        onChange={(e) => setNewSub(e.target.value)}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                                e.preventDefault()
+                                addSub()
+                            }
+                        }}
+                        style={{ ...field }}
+                    />
+                    <button
+                        type="button"
+                        className="glob-btn"
+                        onClick={addSub}
+                        aria-label="Додати підзадачу"
+                        style={{ flexShrink: 0, width: 46, borderRadius: 12, border: "none", background: "var(--text)", color: "#fff", fontSize: 22, fontWeight: 600, fontFamily: "inherit" }}
+                    >
+                        +
+                    </button>
+                </div>
             </div>
 
             <div>

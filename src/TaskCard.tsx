@@ -1,6 +1,7 @@
 // Картка завдання: кодова версія Framer-компонента «task».
 // Атрибути data-framer-name потрібні TaskList, щоб знаходити кнопки «Виконано» і меню.
 import { useEffect, useRef, useState } from "react"
+import { DIFF, toggleSubtask, type TaskItem } from "./game.ts"
 
 // Форма картки з плавним вирізом під кнопку меню (як Subtract у Framer):
 // виріз — коло навколо кнопки, а місця стику з краями заокруглені дугами-філе.
@@ -49,6 +50,7 @@ type Props = {
     description?: string
     category?: string
     deadline?: string
+    task?: TaskItem
     style?: React.CSSProperties
 }
 
@@ -61,9 +63,16 @@ export default function TaskCard({
     description = "",
     category = "",
     deadline = "",
+    task,
     style,
 }: Props) {
     const done = variant === "done"
+    const diff = task?.difficulty || "easy"
+    const subs = task?.subtasks || []
+    const subsDone = subs.filter((x) => x.done).length
+    const boss = diff === "boss"
+    const hp = subs.length ? 1 - subsDone / subs.length : done ? 0 : 1
+    const fill = boss ? "#C9B8FF" : LIME
     const cardRef = useRef<HTMLDivElement>(null)
     const [size, setSize] = useState({ w: 0, h: 0 })
     useEffect(() => {
@@ -87,6 +96,8 @@ export default function TaskCard({
                 .gt-btn:active { transform: scale(.94); }
                 .gt-menu { transition: transform .3s cubic-bezier(.34,1.45,.55,1); }
                 .gt-menu:active { transform: scale(.9); }
+                .gt-sub { transition: transform .25s cubic-bezier(.34,1.45,.55,1); }
+                .gt-sub:active { transform: scale(.97); }
             `}</style>
             <div
                 ref={cardRef}
@@ -106,29 +117,24 @@ export default function TaskCard({
                         viewBox={`0 0 ${size.w} ${size.h}`}
                         style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}
                     >
-                        <path d={cardPath(size.w, size.h)} fill={LIME} />
+                        <path d={cardPath(size.w, size.h)} fill={fill} />
                     </svg>
                 )}
                 <div style={{ position: "relative" }}>
-                {category && (
-                    <span
-                        style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 6,
-                            padding: "5px 12px",
-                            borderRadius: 20,
-                            background: INK,
-                            color: LIME,
-                            fontSize: 11,
-                            fontWeight: 700,
-                            marginBottom: 14,
-                        }}
-                    >
-                        <span style={{ width: 6, height: 6, borderRadius: 6, background: LIME }} />
-                        {category}
-                    </span>
-                )}
+                <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 6, marginBottom: 14, paddingRight: 44 }}>
+                    {category && (
+                        <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "5px 12px", borderRadius: 20, background: INK, color: LIME, fontSize: 11, fontWeight: 700 }}>
+                            <span style={{ width: 6, height: 6, borderRadius: 6, background: LIME }} />
+                            {category}
+                        </span>
+                    )}
+                    {diff !== "easy" && (
+                        <span style={{ display: "inline-flex", alignItems: "center", padding: "5px 11px", borderRadius: 20, background: boss ? "#4B2FB8" : "#FFF3DD", color: boss ? "#fff" : "#9A5B00", fontSize: 11, fontWeight: 800 }}>
+                            {boss ? "⚔ Бос" : "★ Середня"}
+                        </span>
+                    )}
+                    <span style={{ fontSize: 11, fontWeight: 700, opacity: 0.6 }}>+{DIFF[diff].xp} XP</span>
+                </div>
                 <div
                     style={{
                         fontSize: 16,
@@ -143,6 +149,43 @@ export default function TaskCard({
                 {description && (
                     <div style={{ fontSize: 13, lineHeight: 1.45, marginTop: 8, opacity: 0.85 }}>
                         {description}
+                    </div>
+                )}
+                {boss && subs.length > 0 && (
+                    <div style={{ marginTop: 14 }} aria-label={`Здоровʼя боса: ${Math.round(hp * 100)}%`}>
+                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 800, marginBottom: 5 }}>
+                            <span>HP боса</span>
+                            <span style={{ fontVariantNumeric: "tabular-nums" }}>{subs.length - subsDone}/{subs.length}</span>
+                        </div>
+                        <div style={{ height: 10, borderRadius: 10, background: "rgba(26,30,31,.15)", overflow: "hidden" }}>
+                            <div style={{ height: "100%", width: `${hp * 100}%`, borderRadius: 10, background: "linear-gradient(90deg, #FF5A6E, #FF9A5A)", transition: "width .6s cubic-bezier(.22,1,.36,1)" }} />
+                        </div>
+                    </div>
+                )}
+                {subs.length > 0 && (
+                    <div style={{ display: "flex", flexDirection: "column", gap: 6, marginTop: 12 }}>
+                        {subs.map((st) => (
+                            <button
+                                key={st.id}
+                                type="button"
+                                className="gt-sub"
+                                aria-pressed={st.done}
+                                onClick={(e) => {
+                                    e.stopPropagation()
+                                    if (task) toggleSubtask(task.id, st.id)
+                                }}
+                                style={{ display: "flex", alignItems: "center", gap: 10, width: "100%", padding: "8px 10px", borderRadius: 14, border: "none", background: "rgba(255,255,255,.45)", color: INK, fontFamily: "inherit", fontSize: 13, fontWeight: 600, textAlign: "left", cursor: "pointer" }}
+                            >
+                                <span style={{ width: 20, height: 20, flexShrink: 0, borderRadius: 10, border: `2px solid ${INK}`, background: st.done ? INK : "transparent", color: LIME, display: "grid", placeItems: "center", transition: "background .2s ease" }}>
+                                    {st.done && (
+                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                            <path d="m5 12.5 4.5 4.5L19 7.5" />
+                                        </svg>
+                                    )}
+                                </span>
+                                <span style={{ textDecoration: st.done ? "line-through" : "none", opacity: st.done ? 0.55 : 1 }}>{st.title}</span>
+                            </button>
+                        ))}
                     </div>
                 )}
                 <div

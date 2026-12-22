@@ -5,6 +5,8 @@ import GlobPet, { useGlobMood } from "./GlobPet.tsx"
 import PomodoroPlayer from "./PomodoroPlayer.tsx"
 import TaskList from "./TaskList.tsx"
 import { useGlobUI, setGlobUI } from "./GlobOverrides.tsx"
+import { useGame, levelProgress, stageOf, setTaskDone, streakOf, weekTasks, exportBackup, importBackup } from "./game.ts"
+import { RewardLayer, QuestsCard, ShopScreen, AchievementsShelf, HatOverlay, SceneLayer, SCENE_CSS, cardBackground, Leaves, LeafIcon } from "./GameUI.tsx"
 
 const TASKS_KEY = "glob:tasks"
 const TASKS_EVENT = "glob:tasks-changed"
@@ -14,7 +16,7 @@ const THEME_KEY = "glob:theme"
 const FOCUS_KEY = "glob:focus-log"
 const FOCUS_EVENT = "glob:focus-log-changed"
 
-type Tab = "home" | "tasks" | "stats"
+type Tab = "home" | "tasks" | "shop" | "stats"
 type ThemeMode = "system" | "light" | "dark"
 type FS = "compact" | "opening" | "full" | "closing"
 type TaskItem = {
@@ -167,6 +169,12 @@ const Icon = {
             <path d="M5 20V12M12 20V5M19 20v-5" />
         </svg>
     ),
+    shop: (
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8Z" />
+            <path d="M9 8V6.5a3 3 0 0 1 6 0V8" />
+        </svg>
+    ),
     plus: (
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
             <path d="M12 5v14M5 12h14" />
@@ -289,6 +297,11 @@ export default function GlobMobile(props) {
     const focusLog = useStored<FocusEntry[]>(FOCUS_KEY, [], [FOCUS_EVENT])
     const { mood } = useGlobMood(5)
     const ui = useGlobUI()
+    const game = useGame()
+    const lp = levelProgress(game.xp)
+    const stage = stageOf(lp.level)
+    const gStreak = streakOf(game)
+    const importRef = useRef<HTMLInputElement>(null)
     useEffect(() => {
         ;(window as any).__globFocusMin = focusMinutes
     }, [focusMinutes])
@@ -308,6 +321,7 @@ export default function GlobMobile(props) {
         home: useRef<HTMLDivElement>(null),
         tasks: useRef<HTMLDivElement>(null),
         stats: useRef<HTMLDivElement>(null),
+        shop: useRef<HTMLDivElement>(null),
     }
     const firstTab = useRef(true)
     useEffect(() => {
@@ -477,25 +491,8 @@ export default function GlobMobile(props) {
     const [leaving, setLeaving] = useState<string | null>(null)
 
     const toggleTask = (id: string) => {
-        const current = readJSON<TaskItem[]>(TASKS_KEY, [])
-        const task = current.find((t) => t.id === id)
-        if (!task) return
-        const nowDone = !task.done
-        writeJSON(TASKS_KEY, current.map((t) => (t.id === id ? { ...t, done: nowDone } : t)))
-        window.dispatchEvent(new CustomEvent(TASKS_EVENT))
-        const m = readJSON<number>(MOOD_KEY, 50)
-        const next = Math.max(0, Math.min(100, m + (nowDone ? 10 : -10)))
-        writeJSON(MOOD_KEY, next)
-        window.dispatchEvent(
-            new CustomEvent(MOOD_EVENT, {
-                detail: { mood: next, reason: nowDone ? "task-completed" : "task-reopened" },
-            })
-        )
-        window.dispatchEvent(
-            new CustomEvent("glob:event", {
-                detail: { type: nowDone ? "taskDone" : "taskUndone", id },
-            })
-        )
+        const t = readJSON<TaskItem[]>(TASKS_KEY, []).find((x) => x.id === id)
+        if (t) setTaskDone(id, !t.done)
     }
 
     const completeFromHome = (id: string) => {
@@ -543,7 +540,7 @@ export default function GlobMobile(props) {
     }
     const todayMinAnim = useCountUp(todayStat.min, statsRun)
     const pctAnim = useCountUp(pct, statsRun)
-    const streakAnim = useCountUp(streak, statsRun)
+    const streakAnim = useCountUp(gStreak, statsRun)
     const [grow, setGrow] = useState(false)
     useEffect(() => {
         if (tab !== "stats") {
@@ -598,7 +595,8 @@ export default function GlobMobile(props) {
     const tabs: { key: Tab; label: string; icon: JSX.Element }[] = [
         { key: "home", label: "Головна", icon: Icon.home },
         { key: "tasks", label: "Задачі", icon: Icon.tasks },
-        { key: "stats", label: "Статистика", icon: Icon.stats },
+        { key: "shop", label: "Магазин", icon: Icon.shop },
+        { key: "stats", label: "Прогрес", icon: Icon.stats },
     ]
     const tabIndex = tabs.findIndex((t) => t.key === tab)
 
@@ -629,6 +627,9 @@ export default function GlobMobile(props) {
                 @keyframes gm-icon { from { opacity: 0; transform: rotate(-120deg) scale(.4); } }
                 @keyframes gm-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
                 @keyframes gm-pulse { 0% { box-shadow: 0 0 0 0 rgba(179,203,94,.55); } 100% { box-shadow: 0 0 0 12px rgba(179,203,94,0); } }
+                ${SCENE_CSS}
+                @keyframes gm-wig { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-12deg) scale(1.1); } 75% { transform: rotate(12deg) scale(1.1); } }
+                .gm-wiggle { display: inline-block; animation: gm-wig 1.2s ease-in-out infinite; }
                 .gm-item { animation: gm-in .6s ${EASE} backwards; }
                 .gm-press { transition: transform .35s ${SPRING}, background .3s ease, color .3s ease, opacity .3s ease; }
                 .gm-press:active { transform: scale(.95); }
@@ -670,6 +671,16 @@ export default function GlobMobile(props) {
                         </div>
                         <h1 style={{ ...h1, fontSize: 30, letterSpacing: "0.02em" }}>GLOB</h1>
                     </div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                    <button
+                        type="button"
+                        className="gm-press"
+                        onClick={() => setTab("shop")}
+                        aria-label={`Листочків: ${game.leaves}. Відкрити магазин`}
+                        style={{ height: 46, padding: "0 14px", borderRadius: 23, border: "none", background: c.surface, color: c.text, boxShadow: c.shadow, fontFamily: "inherit", fontSize: 15, fontWeight: 800, cursor: "pointer", display: "flex", alignItems: "center" }}
+                    >
+                        <Leaves n={game.leaves} size={18} />
+                    </button>
                     <button
                         type="button"
                         className="gm-press"
@@ -682,6 +693,7 @@ export default function GlobMobile(props) {
                             {mode === "system" ? Icon.auto : mode === "light" ? Icon.sun : Icon.moon}
                         </span>
                     </button>
+                    </div>
                 </header>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: 14, marginBottom: 14 }}>
@@ -691,9 +703,9 @@ export default function GlobMobile(props) {
                         data-stagger
                         style={{
                             ...card,
-                            background: c.pet,
+                            background: cardBackground(game.equipped.card, dark, c.pet),
                             position: "relative",
-                            height: 224,
+                            height: 232,
                             overflow: "hidden",
                             display: "flex",
                             animationDelay: "60ms",
@@ -741,6 +753,7 @@ export default function GlobMobile(props) {
                                 bounce
                                 style={{ width: "100%", height: "100%" }}
                             />
+                            <HatOverlay hat={game.equipped.hat} zoom={petZoom} offsetY={petOffsetY} />
                         </div>
                         <div
                             style={{
@@ -754,65 +767,31 @@ export default function GlobMobile(props) {
                             }}
                         >
                             <div>
-                                <div style={{ fontSize: 12, fontWeight: 600, color: c.muted, marginBottom: 2 }}>Твій улюбленець</div>
-                                <div style={{ fontSize: 28, fontWeight: 700, fontFamily: DISPLAY, letterSpacing: "-0.01em", lineHeight: 1.1 }}>Глоб</div>
-                            </div>
-                            <div>
-                                <div
-                                    key={mood}
-                                    style={{
-                                        display: "inline-flex",
-                                        alignItems: "center",
-                                        gap: 6,
-                                        padding: "6px 11px",
-                                        borderRadius: 99,
-                                        background: dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.85)",
-                                        fontSize: 13,
-                                        fontWeight: 700,
-                                        marginBottom: 12,
-                                        animation: `gm-icon .5s ${SPRING}`,
-                                    }}
-                                >
-                                    <span style={{ width: 8, height: 8, borderRadius: 8, background: mood === "sad" ? "#8E6CF0" : c.accent }} />
+                                <div style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "4px 10px", borderRadius: 99, background: dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.85)", fontSize: 11, fontWeight: 800, marginBottom: 6 }}>
+                                    <span style={{ width: 8, height: 8, borderRadius: 8, background: stage.color }} />
+                                    Рів. {lp.level} · {stage.name}
+                                </div>
+                                <div style={{ fontSize: 26, fontWeight: 700, fontFamily: DISPLAY, letterSpacing: "-0.01em", lineHeight: 1.1 }}>Глоб</div>
+                                <div key={mood} style={{ fontSize: 12, fontWeight: 600, color: c.muted, marginTop: 2, animation: `gm-fade .4s ease` }}>
                                     {moodWord[mood].charAt(0).toUpperCase() + moodWord[mood].slice(1)}
                                 </div>
-                                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 600, color: c.muted, marginBottom: 6 }}>
-                                    <span>Настрій</span>
-                                    <span style={{ fontVariantNumeric: "tabular-nums" }}>{moodShare[mood]}%</span>
-                                </div>
-                                <div
-                                    role="meter"
-                                    aria-label="Настрій Глоба"
-                                    aria-valuemin={0}
-                                    aria-valuemax={100}
-                                    aria-valuenow={moodShare[mood]}
-                                    style={{ position: "relative", height: 10, borderRadius: 10, background: dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.85)" }}
-                                >
-                                    <div
-                                        style={{
-                                            height: "100%",
-                                            width: `${moodShare[mood]}%`,
-                                            borderRadius: 10,
-                                            background: "linear-gradient(90deg, #8E6CF0, #C3DD6C)",
-                                            transition: `width .9s ${EASE}`,
-                                        }}
-                                    />
-                                    <div
-                                        style={{
-                                            position: "absolute",
-                                            top: "50%",
-                                            left: `${moodShare[mood]}%`,
-                                            width: 16,
-                                            height: 16,
-                                            borderRadius: 16,
-                                            background: "#fff",
-                                            border: `3px solid ${c.accent}`,
-                                            boxShadow: "0 2px 6px rgba(0,0,0,.18)",
-                                            transform: "translate(-80%, -50%)",
-                                            transition: `left .9s ${EASE}`,
-                                        }}
-                                    />
-                                </div>
+                            </div>
+                            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                                {[
+                                    { label: "Досвід", value: `${lp.into}/${lp.need}`, pct: lp.pct, bg: "linear-gradient(90deg, #8E6CF0, #C3DD6C)" },
+                                    { label: "⚡ Енергія", value: `${Math.round(game.energy)}%`, pct: game.energy, bg: "linear-gradient(90deg, #FFB547, #FFD54A)" },
+                                    { label: "♥ Радість", value: `${Math.round(game.joy)}%`, pct: game.joy, bg: "linear-gradient(90deg, #FF7EB6, #FF9A8A)" },
+                                ].map((b) => (
+                                    <div key={b.label} role="meter" aria-label={b.label} aria-valuenow={Math.round(b.pct)} aria-valuemin={0} aria-valuemax={100}>
+                                        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700, color: c.muted, marginBottom: 4 }}>
+                                            <span>{b.label}</span>
+                                            <span style={{ fontVariantNumeric: "tabular-nums" }}>{b.value}</span>
+                                        </div>
+                                        <div style={{ height: 8, borderRadius: 8, background: dark ? "rgba(255,255,255,.08)" : "rgba(255,255,255,.85)", overflow: "hidden" }}>
+                                            <div style={{ height: "100%", width: `${b.pct}%`, borderRadius: 8, background: b.bg, transition: `width .9s ${EASE}` }} />
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     </div>
@@ -849,10 +828,12 @@ export default function GlobMobile(props) {
                                 boxSizing: "border-box",
                             }}
                         >
+                            {game.equipped.scene !== "scene:rain" && <SceneLayer scene={game.equipped.scene} />}
                             <div style={{ position: "relative", width: "100%", height: "100%" }}>
                                 <PomodoroPlayer
-                                    video={video}
-                                    poster={poster}
+                                    video={game.equipped.scene === "scene:rain" ? video : undefined}
+                                    poster={game.equipped.scene === "scene:rain" ? poster : undefined}
+                                    rootBackground={game.equipped.scene === "scene:rain" ? undefined : "transparent"}
                                     endSound={endSound}
                                     focusMinutes={focusMinutes}
                                     breakMinutes={breakMinutes}
@@ -976,6 +957,10 @@ export default function GlobMobile(props) {
                             )}
                         </div>
                     </div>
+                </div>
+
+                <div style={{ marginBottom: 14 }}>
+                    <QuestsCard game={game} c={c} card={card} />
                 </div>
 
                 {/* today card */}
@@ -1199,8 +1184,8 @@ export default function GlobMobile(props) {
             {/* ===================== STATS ===================== */}
             <div ref={panelRefs.stats} style={{ display: tab === "stats" ? "block" : "none" }}>
                 <header data-stagger style={{ marginBottom: 18 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: c.muted, marginBottom: 4 }}>Твій прогрес</div>
-                    <h1 style={h1}>Статистика</h1>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: c.muted, marginBottom: 4 }}>Рівень {lp.level} · {stage.name} · {game.xp} XP</div>
+                    <h1 style={h1}>Прогрес</h1>
                 </header>
 
                 <div
@@ -1253,7 +1238,12 @@ export default function GlobMobile(props) {
                         </div>
                         <div style={{ fontSize: 30, fontWeight: 700, fontFamily: DISPLAY, fontVariantNumeric: "tabular-nums", lineHeight: 1 }}>{streakAnim}</div>
                         <div style={{ fontSize: 13, fontWeight: 600, color: c.muted, marginTop: 4 }}>
-                            {plural(streak, ["день", "дні", "днів"])} поспіль
+                            {plural(gStreak, ["день", "дні", "днів"])} поспіль
+                            {game.freezes > 0 && (
+                                <span style={{ display: "flex", alignItems: "center", gap: 4, marginTop: 4 }}>
+                                    <LeafIcon size={12} /> оберегів: {game.freezes}
+                                </span>
+                            )}
                         </div>
                     </div>
                     <div style={{ ...card, padding: 16, display: "flex", flexDirection: "column", alignItems: "flex-start" }}>
@@ -1316,7 +1306,52 @@ export default function GlobMobile(props) {
                         Виконуй задачі й завершуй фокус-сесії, щоб Глоб радів.
                     </div>
                 </div>
+
+                <div style={{ height: 12 }} />
+                <AchievementsShelf game={game} c={c} card={card} />
+
+                <div data-stagger style={{ ...card, padding: 18 }}>
+                    <h2 style={{ margin: "0 0 6px", fontSize: 17, fontWeight: 700, fontFamily: DISPLAY }}>Резервна копія</h2>
+                    <div style={{ fontSize: 13, color: c.muted, lineHeight: 1.45, marginBottom: 12 }}>
+                        Задачі й прогрес Глоба живуть лише на цьому пристрої. Збережи файл, щоб нічого не втратити або перенести на інший телефон.
+                    </div>
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                        <button type="button" className="gm-press" onClick={exportBackup} style={{ height: 44, borderRadius: 22, border: "none", background: c.text, color: c.bg, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+                            Зберегти файл
+                        </button>
+                        <button type="button" className="gm-press" onClick={() => importRef.current?.click()} style={{ height: 44, borderRadius: 22, border: "none", background: c.surface2, color: c.text, fontFamily: "inherit", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>
+                            Відновити
+                        </button>
+                    </div>
+                    <input
+                        ref={importRef}
+                        type="file"
+                        accept="application/json,.json"
+                        style={{ display: "none" }}
+                        onChange={async (e) => {
+                            const file = e.target.files?.[0]
+                            if (!file) return
+                            if (!window.confirm("Замінити поточні дані даними з файлу?")) return
+                            try {
+                                await importBackup(file)
+                            } catch (err: any) {
+                                window.alert(err?.message || "Не вдалося прочитати файл")
+                            }
+                        }}
+                    />
+                </div>
             </div>
+
+            {/* ===================== SHOP ===================== */}
+            <div ref={panelRefs.shop} style={{ display: tab === "shop" ? "block" : "none" }}>
+                <header data-stagger style={{ marginBottom: 18 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: c.muted, marginBottom: 4 }}>Витрачай листочки на Глоба</div>
+                    <h1 style={h1}>Магазин</h1>
+                </header>
+                <ShopScreen game={game} c={c} dark={dark} card={card} />
+            </div>
+
+            <RewardLayer c={c} dark={dark} />
 
             <div
                 aria-hidden="true"
@@ -1347,7 +1382,7 @@ export default function GlobMobile(props) {
                     padding: 6,
                     boxSizing: "border-box",
                     display: "grid",
-                    gridTemplateColumns: "repeat(3, 1fr)",
+                    gridTemplateColumns: "repeat(4, 1fr)",
                     borderRadius: 33,
                     background: c.bar,
                     border: `1px solid ${c.barLine}`,
@@ -1368,7 +1403,7 @@ export default function GlobMobile(props) {
                         top: 6,
                         bottom: 6,
                         left: 6,
-                        width: "calc((100% - 12px) / 3)",
+                        width: "calc((100% - 12px) / 4)",
                         borderRadius: 27,
                         background: c.accent,
                         transform: `translateX(${tabIndex * 100}%)`,

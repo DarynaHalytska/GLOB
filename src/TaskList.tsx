@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from "react"
 import { createPortal } from "react-dom"
 import { addPropertyControls, ControlType } from "framer"
 import Task from "./TaskCard.tsx"
+import { setTaskDone } from "./game.ts"
 import AddTaskForm from "./AddTaskForm.tsx"
 import { useGlobUI, setGlobUI, ensureFocusStyle } from "./GlobOverrides.tsx"
 
@@ -343,19 +344,7 @@ export default function TaskList(props) {
         const current = readJSON<TaskItem[]>(TASKS_KEY, [])
         const task = current.find((t) => t.id === id)
         if (!task) return
-        const nowDone = !task.done
-        saveTasks(
-            current.map((t) => (t.id === id ? { ...t, done: nowDone } : t))
-        )
-        changeMood(
-            nowDone ? moodStep : -moodStep,
-            nowDone ? "task-completed" : "task-reopened"
-        )
-        window.dispatchEvent(
-            new CustomEvent("glob:event", {
-                detail: { type: nowDone ? "taskDone" : "taskUndone", id },
-            })
-        )
+        setTaskDone(id, !task.done)
     }
 
     function deleteTask(id: string) {
@@ -596,6 +585,7 @@ export default function TaskList(props) {
                             }}
                         >
                             <Task
+                                task={t}
                                 style={{ width: "100%" }}
                                 variant={t.done ? "done" : "basic"}
                                 title={clip(t.title, 40)}
