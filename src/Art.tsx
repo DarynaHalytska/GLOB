@@ -157,12 +157,12 @@ function Wizard() {
 function HatLeaf({ mode }: { mode: "top" | "behind" }) {
     if (mode === "behind")
         return (
-            <g transform="translate(212 50) scale(0.9)">
+            <g transform="translate(322 48) scale(-0.92 0.92)">
                 <LeafShape />
             </g>
         )
     return (
-        <g transform="translate(218 20) scale(0.62)">
+        <g transform="translate(306 18) scale(-0.68 0.68)">
             <LeafShape w={6} />
         </g>
     )
@@ -223,7 +223,7 @@ export function MiniGlob({ hat, size = 84 }: { hat?: string; size?: number }) {
             <g filter={`url(#${g})`}>
                 <path d="M 120 230 Q 100 250 112 276" fill="none" stroke={C.purpleDark} strokeWidth={22} strokeLinecap="round" />
                 <path d="M 392 230 Q 412 250 400 276" fill="none" stroke={C.purpleDark} strokeWidth={22} strokeLinecap="round" />
-                <g transform="translate(212 50) scale(0.9)">
+                <g transform="translate(322 48) scale(-0.92 0.92)">
                     <LeafShape />
                 </g>
                 <rect x="140" y="136" width="232" height="196" rx="66" fill={C.purple} {...ink(5)} />
