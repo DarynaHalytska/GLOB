@@ -954,13 +954,14 @@ export default function AddTaskForm(props) {
                 }}
             />
 
-            <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ display: "flex", gap: 10, flexWrap: "nowrap", justifyContent: "center", alignItems: "center" }}>
                 <button
                     type="button"
                     className="glob-btn"
                     onClick={handleCancel}
                     style={{
-                        padding: "11px 20px",
+                        padding: "12px 20px",
+                        whiteSpace: "nowrap",
                         borderRadius: 999,
                         border: "none",
                         background:
@@ -978,7 +979,8 @@ export default function AddTaskForm(props) {
                     className="glob-btn"
                     onClick={handleSave}
                     style={{
-                        padding: "11px 22px",
+                        padding: "12px 22px",
+                        whiteSpace: "nowrap",
                         borderRadius: 999,
                         border: "none",
                         background: "var(--text)",

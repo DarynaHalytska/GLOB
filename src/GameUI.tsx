@@ -1,5 +1,5 @@
 // Ігровий інтерфейс GLOB: нагороди, шапки, квести, магазин, досягнення, сцени таймера.
-import { useEffect, useId, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import {
     ACHIEVEMENTS,
     REWARD_EVENT,
@@ -31,23 +31,8 @@ export type Pal = {
     shadow: string
 }
 
-// ---------- icons ----------
-export function LeafIcon({ size = 16 }: { size?: number }) {
-    const gid = "lf" + useId().replace(/:/g, "")
-    return (
-        <svg width={size} height={size * 0.8} viewBox="0 0 100 80" aria-hidden="true" style={{ flexShrink: 0 }}>
-            <defs>
-                <linearGradient id={gid} x1="0" y1="1" x2="1" y2="0">
-                    <stop offset="0" stopColor="#6FA032" />
-                    <stop offset=".6" stopColor="#B3CB5E" />
-                    <stop offset="1" stopColor="#E4F6A0" />
-                </linearGradient>
-            </defs>
-            <path d="M4 74 C 8 30, 48 4, 96 6 C 92 50, 56 80, 4 74 Z" fill={`url(#${gid})`} />
-            <path d="M14 66 C 40 50, 60 32, 82 16" stroke="#F3FFD0" strokeOpacity=".8" strokeWidth="5" fill="none" strokeLinecap="round" />
-        </svg>
-    )
-}
+export { LeafIcon } from "./Art.tsx"
+import { LeafIcon, MiniGlob, Sticker } from "./Art.tsx"
 
 export function Leaves({ n, size = 15 }: { n: number; size?: number }) {
     return (
@@ -55,159 +40,6 @@ export function Leaves({ n, size = 15 }: { n: number; size?: number }) {
             <LeafIcon size={size} />
             {n}
         </span>
-    )
-}
-
-// ---------- hats ----------
-export const HATS: Record<string, { svg: JSX.Element; w: number; dx: number; dy: number; rot: number }> = {
-    "hat:beanie": {
-        w: 0.56,
-        dx: 62,
-        dy: 46,
-        rot: 16,
-        svg: (
-            <svg viewBox="0 0 100 74" width="100%" height="100%">
-                <defs>
-                    <linearGradient id="hb" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="#FF8E6E" />
-                        <stop offset="1" stopColor="#E2553A" />
-                    </linearGradient>
-                </defs>
-                <path d="M10 60 Q 10 16 50 14 Q 90 16 90 60 Z" fill="url(#hb)" />
-                {[22, 36, 50, 64, 78].map((x) => (
-                    <path key={x} d={`M ${x} 22 Q ${x + 2} 40 ${x} 58`} stroke="#C94A30" strokeOpacity=".35" strokeWidth="3" fill="none" />
-                ))}
-                <rect x="6" y="54" width="88" height="16" rx="8" fill="#C94A30" />
-                <circle cx="50" cy="10" r="10" fill="#FFE2D6" />
-                <circle cx="46" cy="7" r="3.5" fill="#fff" opacity=".8" />
-            </svg>
-        ),
-    },
-    "hat:bow": {
-        w: 0.42,
-        dx: 70,
-        dy: 50,
-        rot: 14,
-        svg: (
-            <svg viewBox="0 0 100 70" width="100%" height="100%">
-                <path d="M50 38 C 30 10, 4 14, 8 38 C 4 62, 30 66, 50 38 Z" fill="#FF7EB6" />
-                <path d="M50 38 C 70 10, 96 14, 92 38 C 96 62, 70 66, 50 38 Z" fill="#FF6AA8" />
-                <path d="M20 28 C 24 22, 32 22, 38 28" stroke="#fff" strokeOpacity=".6" strokeWidth="4" fill="none" strokeLinecap="round" />
-                <ellipse cx="50" cy="38" rx="11" ry="13" fill="#E84E90" />
-            </svg>
-        ),
-    },
-    "hat:party": {
-        w: 0.4,
-        dx: 64,
-        dy: 50,
-        rot: 18,
-        svg: (
-            <svg viewBox="0 0 100 110" width="100%" height="100%">
-                <defs>
-                    <clipPath id="pc">
-                        <path d="M14 102 L 50 10 L 86 102 Z" />
-                    </clipPath>
-                </defs>
-                <path d="M14 102 L 50 10 L 86 102 Z" fill="#7FD1FF" />
-                <g clipPath="url(#pc)">
-                    {[0, 1, 2, 3, 4].map((i) => (
-                        <rect key={i} x="0" y={26 + i * 20} width="100" height="9" fill={["#FFD54A", "#FF7EB6", "#B3CB5E", "#8E6CF0", "#FFD54A"][i]} transform="rotate(-18 50 60)" />
-                    ))}
-                </g>
-                <ellipse cx="50" cy="102" rx="38" ry="7" fill="#5FB7EA" />
-                <circle cx="50" cy="10" r="9" fill="#FFD54A" />
-            </svg>
-        ),
-    },
-    "hat:crown": {
-        w: 0.46,
-        dx: 62,
-        dy: 44,
-        rot: 12,
-        svg: (
-            <svg viewBox="0 0 100 70" width="100%" height="100%">
-                <defs>
-                    <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="#FFE27A" />
-                        <stop offset="1" stopColor="#F2A500" />
-                    </linearGradient>
-                </defs>
-                <path d="M10 64 L 8 22 L 30 40 L 50 10 L 70 40 L 92 22 L 90 64 Z" fill="url(#cg)" stroke="#D98E00" strokeWidth="3" strokeLinejoin="round" />
-                <circle cx="8" cy="20" r="6" fill="#FFE27A" />
-                <circle cx="50" cy="9" r="6" fill="#FFE27A" />
-                <circle cx="92" cy="20" r="6" fill="#FFE27A" />
-                <circle cx="30" cy="52" r="5" fill="#FF5A8A" />
-                <circle cx="50" cy="50" r="6" fill="#7FD1FF" />
-                <circle cx="70" cy="52" r="5" fill="#8E6CF0" />
-            </svg>
-        ),
-    },
-    "hat:wizard": {
-        w: 0.66,
-        dx: 54,
-        dy: 50,
-        rot: 12,
-        svg: (
-            <svg viewBox="0 0 100 100" width="100%" height="100%">
-                <defs>
-                    <linearGradient id="wg" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stopColor="#6A7BFF" />
-                        <stop offset="1" stopColor="#3B2AA8" />
-                    </linearGradient>
-                </defs>
-                <path d="M26 86 C 34 60, 44 30, 56 8 C 60 2, 70 4, 78 14 C 70 12, 64 16, 62 24 C 66 46, 70 66, 76 86 Z" fill="url(#wg)" />
-                <ellipse cx="50" cy="88" rx="48" ry="10" fill="#2D2190" />
-                <path d="M44 50 l2 5 5 1 -4 3 1 5 -4 -3 -4 3 1 -5 -4 -3 5 -1 Z" fill="#FFE27A" />
-                <circle cx="60" cy="68" r="2.5" fill="#FFE27A" />
-                <circle cx="38" cy="72" r="2" fill="#FFE27A" />
-            </svg>
-        ),
-    },
-}
-
-// Розташування шапки в координатах анімації Глоба (512×512): верх голови й ширина.
-const HEAD = { x: 265, y: 138, w: 253 }
-
-export function HatOverlay({ hat, zoom, offsetY }: { hat: string | null; zoom: number; offsetY: number }) {
-    const ref = useRef<HTMLDivElement>(null)
-    const [box, setBox] = useState({ w: 0, h: 0 })
-    useEffect(() => {
-        const el = ref.current
-        if (!el || typeof ResizeObserver === "undefined") return
-        const ro = new ResizeObserver(([e]) => setBox({ w: e.contentRect.width, h: e.contentRect.height }))
-        ro.observe(el)
-        return () => ro.disconnect()
-    }, [])
-    const def = hat ? HATS[hat] : null
-    let style: React.CSSProperties = { display: "none" }
-    if (def && box.w) {
-        const s = (Math.min(box.w, box.h) / 512) * zoom
-        const px = (x: number) => box.w / 2 + s * (x - 256)
-        const py = (y: number) => box.h / 2 + s * (y - 256) + (offsetY / 100) * box.h
-        const w = HEAD.w * def.w * s
-        const cx = px(HEAD.x + def.dx)
-        const bottom = py(HEAD.y + def.dy)
-        style = {
-            position: "absolute",
-            left: cx - w / 2,
-            top: bottom - w * 0.74,
-            width: w,
-            height: w * 0.74,
-            transform: `rotate(${def.rot}deg)`,
-            transformOrigin: "50% 100%",
-            filter: "drop-shadow(0 4px 6px rgba(30,20,60,.25))",
-            animation: `gm-hat .6s ${SPRING}`,
-        }
-    }
-    return (
-        <div ref={ref} aria-hidden="true" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
-            {def && (
-                <div key={hat} style={style}>
-                    {def.svg}
-                </div>
-            )}
-        </div>
     )
 }
 
@@ -436,32 +268,18 @@ export function RewardLayer({ c, dark }: { c: Pal; dark: boolean }) {
                             animation: `gm-pop2 .6s ${SPRING}`,
                         }}
                     >
-                        <div style={{ position: "relative", width: 96, height: 96, margin: "-70px auto 14px" }}>
-                            <div style={{ position: "absolute", inset: -14, borderRadius: "50%", background: "radial-gradient(circle, rgba(195,221,108,.7), rgba(195,221,108,0) 70%)", animation: "gm-glow 2s ease-in-out infinite" }} />
-                            <div
-                                style={{
-                                    position: "relative",
-                                    width: 96,
-                                    height: 96,
-                                    borderRadius: 30,
-                                    display: "grid",
-                                    placeItems: "center",
-                                    background:
-                                        modal.kind === "boss"
-                                            ? "linear-gradient(135deg, #FF7A8A, #8E6CF0)"
-                                            : modal.kind === "achievement"
-                                              ? "linear-gradient(135deg, #FFE27A, #F2A500)"
-                                              : modal.kind === "chest"
-                                                ? "linear-gradient(135deg, #FFB36B, #FF5A8A)"
-                                                : "linear-gradient(135deg, #8E6CF0, #5A3CC8)",
-                                    color: "#fff",
-                                    fontFamily: DISPLAY,
-                                    fontSize: modal.kind === "levelup" ? 40 : 38,
-                                    fontWeight: 700,
-                                    boxShadow: "0 12px 30px rgba(90,60,200,.35)",
-                                }}
-                            >
-                                {modal.kind === "levelup" ? modal.level : modal.kind === "boss" ? "⚔" : modal.kind === "chest" ? "✦" : modal.icon || "★"}
+                        <div style={{ position: "relative", width: 120, height: 120, margin: "-92px auto 6px", animation: `gm-pop2 .7s ${SPRING}` }}>
+                            <div style={{ position: "absolute", inset: -10, borderRadius: "50%", background: "radial-gradient(circle, rgba(247,200,74,.55), rgba(247,200,74,0) 70%)", animation: "gm-glow 2s ease-in-out infinite" }} />
+                            <div style={{ position: "relative" }}>
+                                {modal.kind === "levelup" ? (
+                                    <Sticker kind="level" n={modal.level ?? 1} size={120} />
+                                ) : modal.kind === "boss" ? (
+                                    <Sticker kind="swords" size={120} />
+                                ) : modal.kind === "chest" ? (
+                                    <Sticker kind="chestOpen" size={120} />
+                                ) : (
+                                    <Sticker kind="medal" label={modal.icon || "★"} size={120} />
+                                )}
                             </div>
                         </div>
                         <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", color: c.muted, marginBottom: 6 }}>
@@ -564,8 +382,8 @@ export function QuestsCard({ game, c, card }: { game: GameState; c: Pal; card: R
                     textAlign: "left",
                 }}
             >
-                <span className={allDone && !game.quests.chest ? "gm-wiggle" : undefined} style={{ fontSize: 24, lineHeight: 1 }}>
-                    {game.quests.chest ? "✦" : "🎁"}
+                <span className={allDone && !game.quests.chest ? "gm-wiggle" : undefined} style={{ display: "grid", placeItems: "center", width: 52, height: 52, flexShrink: 0, margin: "-6px 0" }}>
+                    <Sticker kind={game.quests.chest ? "chestOpen" : "chest"} size={50} />
                 </span>
                 <span style={{ flex: 1 }}>
                     <span style={{ display: "block", fontSize: 14, fontWeight: 800 }}>{game.quests.chest ? "Скриню відкрито" : "Скриня дня"}</span>
@@ -573,42 +391,15 @@ export function QuestsCard({ game, c, card }: { game: GameState; c: Pal; card: R
                         {game.quests.chest ? "Завтра буде нова" : allDone ? "Натисни, щоб відкрити" : "Виконай усі 3 квести"}
                     </span>
                 </span>
-                {!game.quests.chest && <span style={{ fontSize: 12, fontWeight: 800 }}>+40 XP · +40 🍃</span>}
+                {!game.quests.chest && <span style={{ fontSize: 12, fontWeight: 800, display: "inline-flex", alignItems: "center", gap: 4, whiteSpace: "nowrap" }}>+40 XP · +40 <LeafIcon size={13} /></span>}
             </button>
         </section>
     )
 }
 
 // ---------- shop ----------
-function MiniGlob({ hat }: { hat?: string }) {
-    return (
-        <div style={{ position: "relative", width: 72, height: 72 }}>
-            <svg viewBox="0 0 100 100" width="72" height="72" aria-hidden="true">
-                <defs>
-                    <linearGradient id="mg" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0" stopColor="#9B7CF5" />
-                        <stop offset="1" stopColor="#5B36D1" />
-                    </linearGradient>
-                </defs>
-                <rect x="18" y="34" width="64" height="58" rx="22" fill="url(#mg)" />
-                <circle cx="38" cy="58" r="11" fill="#fff" />
-                <circle cx="62" cy="58" r="11" fill="#fff" />
-                <circle cx="36" cy="55" r="6" fill="#111" />
-                <circle cx="60" cy="55" r="6" fill="#111" />
-                <path d="M44 74 Q 50 79 56 74" stroke="#2B1570" strokeWidth="3" fill="none" strokeLinecap="round" />
-                <path d="M46 34 C 46 22, 56 16, 66 16 C 66 26, 58 32, 46 34 Z" fill="#B3CB5E" />
-            </svg>
-            {hat && HATS[hat] && (
-                <div style={{ position: "absolute", left: 20 + HATS[hat].dx * 0.18, top: 34 - 72 * HATS[hat].w * 0.74 * 0.9 + 12, width: 72 * HATS[hat].w * 0.9, height: 72 * HATS[hat].w * 0.74 * 0.9, transform: `rotate(${HATS[hat].rot}deg)`, transformOrigin: "50% 100%" }}>
-                    {HATS[hat].svg}
-                </div>
-            )}
-        </div>
-    )
-}
-
 function Preview({ item, dark }: { item: ShopItem; dark: boolean }) {
-    if (item.kind === "hat") return <MiniGlob hat={item.id} />
+    if (item.kind === "hat") return <MiniGlob hat={item.id} size={92} />
     if (item.kind === "freeze")
         return (
             <div style={{ width: 72, height: 72, borderRadius: 24, display: "grid", placeItems: "center", background: "radial-gradient(circle, rgba(127,209,255,.45), rgba(127,209,255,0) 70%)" }}>
@@ -648,7 +439,7 @@ export function ShopScreen({ game, c, dark, card }: { game: GameState; c: Pal; d
                     <br />і квести дають 🍃
                 </div>
             </div>
-            <div data-stagger style={{ display: "flex", gap: 8, overflowX: "auto", marginBottom: 14, paddingBottom: 2 }}>
+            <div data-stagger className="gm-noscroll" style={{ display: "flex", gap: 8, overflowX: "auto", margin: "-10px -16px 4px", padding: "10px 16px 14px", scrollbarWidth: "none" }}>
                 {kinds.map((k) => (
                     <button
                         key={k.k}
@@ -729,24 +520,12 @@ export function AchievementsShelf({ game, c, card }: { game: GameState; c: Pal; 
                             aria-label={`${a.name}: ${a.desc}${on ? ", відкрито" : ", ще закрито"}`}
                             style={{ border: "none", background: "transparent", padding: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, cursor: "pointer", fontFamily: "inherit", color: c.text }}
                         >
-                            <span
-                                style={{
-                                    width: 54,
-                                    height: 54,
-                                    borderRadius: 18,
-                                    display: "grid",
-                                    placeItems: "center",
-                                    fontFamily: DISPLAY,
-                                    fontSize: a.icon.length > 2 ? 13 : 18,
-                                    fontWeight: 700,
-                                    background: on ? "linear-gradient(135deg, #FFE27A, #F2A500)" : c.surface2,
-                                    color: on ? "#5A3A00" : c.muted,
-                                    boxShadow: on ? "0 6px 16px rgba(242,165,0,.35), inset 0 2px 0 rgba(255,255,255,.6)" : "none",
-                                    filter: on ? "none" : "grayscale(1)",
-                                    opacity: on ? 1 : 0.6,
-                                }}
-                            >
-                                {on ? a.icon : "?"}
+                            <span style={{ width: 58, height: 58, display: "grid", placeItems: "center" }}>
+                                {on ? (
+                                    <Sticker kind="medal" label={a.icon} size={56} />
+                                ) : (
+                                    <span style={{ width: 44, height: 44, borderRadius: 44, display: "grid", placeItems: "center", border: `2px dashed ${c.muted}`, color: c.muted, fontWeight: 800, opacity: 0.55 }}>?</span>
+                                )}
                             </span>
                             <span style={{ fontSize: 10, fontWeight: 700, textAlign: "center", lineHeight: 1.2, color: on ? c.text : c.muted }}>{a.name}</span>
                         </button>

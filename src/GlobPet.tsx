@@ -185,6 +185,7 @@ export default function GlobPet(props) {
         bounce = true,
         zoom = 1,
         offsetY = 0,
+        overlay,
         altNeutral = defaultAlt.neutral,
         altHappy = defaultAlt.happy,
         altSad = defaultAlt.sad,
@@ -426,6 +427,7 @@ export default function GlobPet(props) {
                             }}
                         />
                     ))}
+                    {overlay}
                 </div>
             </div>
             {(failed || missing.length > 0) && (

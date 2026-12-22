@@ -6,7 +6,8 @@ import PomodoroPlayer from "./PomodoroPlayer.tsx"
 import TaskList from "./TaskList.tsx"
 import { useGlobUI, setGlobUI } from "./GlobOverrides.tsx"
 import { useGame, levelProgress, stageOf, setTaskDone, streakOf, weekTasks, exportBackup, importBackup } from "./game.ts"
-import { RewardLayer, QuestsCard, ShopScreen, AchievementsShelf, HatOverlay, SceneLayer, SCENE_CSS, cardBackground, Leaves, LeafIcon } from "./GameUI.tsx"
+import { HatLayer } from "./Art.tsx"
+import { RewardLayer, QuestsCard, ShopScreen, AchievementsShelf, SceneLayer, SCENE_CSS, cardBackground, Leaves, LeafIcon } from "./GameUI.tsx"
 
 const TASKS_KEY = "glob:tasks"
 const TASKS_EVENT = "glob:tasks-changed"
@@ -628,6 +629,7 @@ export default function GlobMobile(props) {
                 @keyframes gm-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
                 @keyframes gm-pulse { 0% { box-shadow: 0 0 0 0 rgba(179,203,94,.55); } 100% { box-shadow: 0 0 0 12px rgba(179,203,94,0); } }
                 ${SCENE_CSS}
+                .gm-noscroll::-webkit-scrollbar { display: none; }
                 @keyframes gm-wig { 0%,100% { transform: rotate(0); } 25% { transform: rotate(-12deg) scale(1.1); } 75% { transform: rotate(12deg) scale(1.1); } }
                 .gm-wiggle { display: inline-block; animation: gm-wig 1.2s ease-in-out infinite; }
                 .gm-item { animation: gm-in .6s ${EASE} backwards; }
@@ -705,7 +707,7 @@ export default function GlobMobile(props) {
                             ...card,
                             background: cardBackground(game.equipped.card, dark, c.pet),
                             position: "relative",
-                            height: 232,
+                            height: 252,
                             overflow: "hidden",
                             display: "flex",
                             animationDelay: "60ms",
@@ -740,8 +742,9 @@ export default function GlobMobile(props) {
                                 pointerEvents: "none",
                             }}
                         />
-                        <div style={{ position: "relative", width: "54%", height: "100%", flexShrink: 0, animation: "gm-float 4.5s ease-in-out infinite" }}>
+                        <div style={{ position: "relative", width: "54%", height: "calc(100% - 22px)", marginTop: 22, flexShrink: 0, animation: "gm-float 4.5s ease-in-out infinite" }}>
                             <GlobPet
+                                overlay={<HatLayer hat={game.equipped.hat} />}
                                 defaultFile={petDefaultFile}
                                 reactHappyFile={petReactHappyFile}
                                 idleHappyFile={petIdleHappyFile}
@@ -753,7 +756,6 @@ export default function GlobMobile(props) {
                                 bounce
                                 style={{ width: "100%", height: "100%" }}
                             />
-                            <HatOverlay hat={game.equipped.hat} zoom={petZoom} offsetY={petOffsetY} />
                         </div>
                         <div
                             style={{
