@@ -162,7 +162,7 @@ function HatLeaf({ mode }: { mode: "top" | "behind" }) {
             </g>
         )
     return (
-        <g transform="translate(320 14) scale(-0.8 0.8)">
+        <g transform="translate(334 14) scale(-0.84 0.8)">
             <LeafShape w={6} />
         </g>
     )
