@@ -1,5 +1,47 @@
 // Картка завдання: кодова версія Framer-компонента «task».
 // Атрибути data-framer-name потрібні TaskList, щоб знаходити кнопки «Виконано» і меню.
+import { useEffect, useRef, useState } from "react"
+
+// Форма картки з плавним вирізом під кнопку меню (як Subtract у Framer):
+// виріз — коло навколо кнопки, а місця стику з краями заокруглені дугами-філе.
+function cardPath(W: number, H: number) {
+    const R = 30 // заокруглення кутів картки
+    const r = 31 // радіус вирізу навколо кнопки
+    const f = 12 // радіус плавного переходу
+    const cx = W - 30
+    const cy = 15
+    const ext = r + f
+    // перехід на верхньому краї
+    const f1x = cx - Math.sqrt(ext * ext - (f - cy) * (f - cy))
+    const f1y = f
+    const t1x = cx + ((f1x - cx) * r) / ext
+    const t1y = cy + ((f1y - cy) * r) / ext
+    // перехід на правому краї
+    const f2x = W - f
+    const f2y = cy + Math.sqrt(ext * ext - (f2x - cx) * (f2x - cx))
+    const t2x = cx + ((f2x - cx) * r) / ext
+    const t2y = cy + ((f2y - cy) * r) / ext
+    const a1 = Math.atan2(t1y - cy, t1x - cx)
+    const a2 = Math.atan2(t2y - cy, t2x - cx)
+    let span = ((a1 - a2) * 180) / Math.PI
+    span = ((span % 360) + 360) % 360
+    const large = span > 180 ? 1 : 0
+    const n = (v: number) => v.toFixed(2)
+    return [
+        `M ${R} 0`,
+        `L ${n(f1x)} 0`,
+        `A ${f} ${f} 0 0 1 ${n(t1x)} ${n(t1y)}`,
+        `A ${r} ${r} 0 ${large} 0 ${n(t2x)} ${n(t2y)}`,
+        `A ${f} ${f} 0 0 1 ${W} ${n(f2y)}`,
+        `L ${W} ${H - R}`,
+        `A ${R} ${R} 0 0 1 ${W - R} ${H}`,
+        `L ${R} ${H}`,
+        `A ${R} ${R} 0 0 1 0 ${H - R}`,
+        `L 0 ${R}`,
+        `A ${R} ${R} 0 0 1 ${R} 0`,
+        "Z",
+    ].join(" ")
+}
 
 type Props = {
     variant?: "basic" | "done"
@@ -22,6 +64,21 @@ export default function TaskCard({
     style,
 }: Props) {
     const done = variant === "done"
+    const cardRef = useRef<HTMLDivElement>(null)
+    const [size, setSize] = useState({ w: 0, h: 0 })
+    useEffect(() => {
+        const el = cardRef.current
+        if (!el || typeof ResizeObserver === "undefined") return
+        const ro = new ResizeObserver(([e]) => {
+            const b = e.borderBoxSize?.[0]
+            setSize({
+                w: b ? b.inlineSize : el.offsetWidth,
+                h: b ? b.blockSize : el.offsetHeight,
+            })
+        })
+        ro.observe(el)
+        return () => ro.disconnect()
+    }, [])
     return (
         <div style={{ ...style, position: "relative", paddingTop: 6 }}>
             <style>{`
@@ -32,20 +89,27 @@ export default function TaskCard({
                 .gt-menu:active { transform: scale(.9); }
             `}</style>
             <div
+                ref={cardRef}
                 className="gt-card"
                 style={{
                     position: "relative",
-                    background: LIME,
-                    borderRadius: 30,
                     padding: "20px 20px 18px",
                     color: INK,
                     opacity: done ? 0.55 : 1,
-                    WebkitMaskImage:
-                        "radial-gradient(circle 30px at calc(100% - 30px) 15px, transparent 29px, #000 30px)",
-                    maskImage:
-                        "radial-gradient(circle 30px at calc(100% - 30px) 15px, transparent 29px, #000 30px)",
                 }}
             >
+                {size.w > 0 && (
+                    <svg
+                        aria-hidden="true"
+                        width={size.w}
+                        height={size.h}
+                        viewBox={`0 0 ${size.w} ${size.h}`}
+                        style={{ position: "absolute", inset: 0, overflow: "visible", pointerEvents: "none" }}
+                    >
+                        <path d={cardPath(size.w, size.h)} fill={LIME} />
+                    </svg>
+                )}
+                <div style={{ position: "relative" }}>
                 {category && (
                     <span
                         style={{
@@ -115,6 +179,7 @@ export default function TaskCard({
                     >
                         {done ? "Повернути" : "Виконано"}
                     </div>
+                </div>
                 </div>
             </div>
             <div
