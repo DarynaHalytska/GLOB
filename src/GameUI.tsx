@@ -1,5 +1,5 @@
 // Ігровий інтерфейс GLOB: нагороди, шапки, квести, магазин, досягнення, сцени таймера.
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useId, useMemo, useRef, useState } from "react"
 import {
     ACHIEVEMENTS,
     REWARD_EVENT,
@@ -33,16 +33,17 @@ export type Pal = {
 
 // ---------- icons ----------
 export function LeafIcon({ size = 16 }: { size?: number }) {
+    const gid = "lf" + useId().replace(/:/g, "")
     return (
         <svg width={size} height={size * 0.8} viewBox="0 0 100 80" aria-hidden="true" style={{ flexShrink: 0 }}>
             <defs>
-                <linearGradient id="lf" x1="0" y1="1" x2="1" y2="0">
+                <linearGradient id={gid} x1="0" y1="1" x2="1" y2="0">
                     <stop offset="0" stopColor="#6FA032" />
                     <stop offset=".6" stopColor="#B3CB5E" />
                     <stop offset="1" stopColor="#E4F6A0" />
                 </linearGradient>
             </defs>
-            <path d="M4 74 C 8 30, 48 4, 96 6 C 92 50, 56 80, 4 74 Z" fill="url(#lf)" />
+            <path d="M4 74 C 8 30, 48 4, 96 6 C 92 50, 56 80, 4 74 Z" fill={`url(#${gid})`} />
             <path d="M14 66 C 40 50, 60 32, 82 16" stroke="#F3FFD0" strokeOpacity=".8" strokeWidth="5" fill="none" strokeLinecap="round" />
         </svg>
     )
@@ -62,7 +63,7 @@ export const HATS: Record<string, { svg: JSX.Element; w: number; dx: number; dy:
     "hat:beanie": {
         w: 0.56,
         dx: 62,
-        dy: 26,
+        dy: 46,
         rot: 16,
         svg: (
             <svg viewBox="0 0 100 74" width="100%" height="100%">
@@ -85,7 +86,7 @@ export const HATS: Record<string, { svg: JSX.Element; w: number; dx: number; dy:
     "hat:bow": {
         w: 0.42,
         dx: 70,
-        dy: 30,
+        dy: 50,
         rot: 14,
         svg: (
             <svg viewBox="0 0 100 70" width="100%" height="100%">
@@ -99,7 +100,7 @@ export const HATS: Record<string, { svg: JSX.Element; w: number; dx: number; dy:
     "hat:party": {
         w: 0.4,
         dx: 64,
-        dy: 30,
+        dy: 50,
         rot: 18,
         svg: (
             <svg viewBox="0 0 100 110" width="100%" height="100%">
@@ -122,7 +123,7 @@ export const HATS: Record<string, { svg: JSX.Element; w: number; dx: number; dy:
     "hat:crown": {
         w: 0.46,
         dx: 62,
-        dy: 24,
+        dy: 44,
         rot: 12,
         svg: (
             <svg viewBox="0 0 100 70" width="100%" height="100%">
@@ -145,7 +146,7 @@ export const HATS: Record<string, { svg: JSX.Element; w: number; dx: number; dy:
     "hat:wizard": {
         w: 0.66,
         dx: 54,
-        dy: 30,
+        dy: 50,
         rot: 12,
         svg: (
             <svg viewBox="0 0 100 100" width="100%" height="100%">
@@ -598,7 +599,7 @@ function MiniGlob({ hat }: { hat?: string }) {
                 <path d="M46 34 C 46 22, 56 16, 66 16 C 66 26, 58 32, 46 34 Z" fill="#B3CB5E" />
             </svg>
             {hat && HATS[hat] && (
-                <div style={{ position: "absolute", left: 20 + HATS[hat].dx * 0.18, top: 34 - 72 * HATS[hat].w * 0.74 * 0.9 + 6, width: 72 * HATS[hat].w * 0.9, height: 72 * HATS[hat].w * 0.74 * 0.9, transform: `rotate(${HATS[hat].rot}deg)`, transformOrigin: "50% 100%" }}>
+                <div style={{ position: "absolute", left: 20 + HATS[hat].dx * 0.18, top: 34 - 72 * HATS[hat].w * 0.74 * 0.9 + 12, width: 72 * HATS[hat].w * 0.9, height: 72 * HATS[hat].w * 0.74 * 0.9, transform: `rotate(${HATS[hat].rot}deg)`, transformOrigin: "50% 100%" }}>
                     {HATS[hat].svg}
                 </div>
             )}
