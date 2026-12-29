@@ -16,6 +16,8 @@ createRoot(document.getElementById("root")!).render(
                 petIdleSadFile={asset("assets/idle_sad.json")}
                 video={asset("media/rain.mp4")}
                 poster={{ src: asset("media/poster.jpg") }}
+                ambience={asset("media/rain.mp3")}
+                artwork={asset("icons/icon-512.png")}
                 endSound={asset("media/done.mp3")}
                 focusMinutes={25}
                 breakMinutes={5}

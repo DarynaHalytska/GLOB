@@ -6,7 +6,7 @@ import PomodoroPlayer from "./PomodoroPlayer.tsx"
 import TaskList from "./TaskList.tsx"
 import { useGlobUI, setGlobUI } from "./GlobOverrides.tsx"
 import { useGame, levelProgress, stageOf, setTaskDone, streakOf, weekTasks, exportBackup, importBackup } from "./game.ts"
-import { HatLayer } from "./Art.tsx"
+import { CardDecor, HatLayer } from "./ShopArt.tsx"
 import { RewardLayer, QuestsCard, ShopScreen, AchievementsShelf, SceneLayer, SCENE_CSS, cardBackground, Leaves, LeafIcon } from "./GameUI.tsx"
 
 const TASKS_KEY = "glob:tasks"
@@ -243,6 +243,8 @@ export default function GlobMobile(props) {
         video,
         poster,
         endSound,
+        ambience,
+        artwork,
         focusMinutes = 25,
         breakMinutes = 5,
         dailyGoal = 4,
@@ -449,7 +451,6 @@ export default function GlobMobile(props) {
         setTimerStatus(status)
         const prev = prevStatus.current
         prevStatus.current = status
-        if (status === "running" && prev !== "running") openFull()
         if (status === "ready" && prev !== "ready") {
             window.setTimeout(() => {
                 if (prevStatus.current === "ready") closeFull()
@@ -644,7 +645,7 @@ export default function GlobMobile(props) {
                 .gm-row.is-leaving .gm-check { transform: scale(1.15); }
                 .gm-live { animation: gm-pulse 1.6s ease-out infinite; }
                 .gm-timer .glob-btn, .gm-timer .glob-mute { transition: opacity .3s ease; }
-                .gm-timer.is-compact .glob-btn, .gm-timer.is-compact .glob-mute { opacity: 0; pointer-events: none; }
+                .gm-timer:has([role="alertdialog"]) .gm-corner { display: none !important; }
                 .gm-root .glob-empty { border-radius: 28px !important; }
                 .gm-dark .glob-empty { background: rgba(255,255,255,.04) !important; color: ${DARK.text} !important; }
                 .gm-dark .glob-empty-btn { background: ${DARK.accent} !important; color: ${DARK.accentInk} !important; }
@@ -713,6 +714,7 @@ export default function GlobMobile(props) {
                             animationDelay: "60ms",
                         }}
                     >
+                        <CardDecor id={game.equipped.card} dark={dark} />
                         <div
                             aria-hidden="true"
                             style={{
@@ -836,6 +838,9 @@ export default function GlobMobile(props) {
                                     video={game.equipped.scene === "scene:rain" ? video : undefined}
                                     poster={game.equipped.scene === "scene:rain" ? poster : undefined}
                                     rootBackground={game.equipped.scene === "scene:rain" ? undefined : "transparent"}
+                                    ambience={game.equipped.scene === "scene:rain" ? ambience : undefined}
+                                    artwork={artwork}
+                                    compact={fs === "compact"}
                                     endSound={endSound}
                                     focusMinutes={focusMinutes}
                                     breakMinutes={breakMinutes}
@@ -854,6 +859,7 @@ export default function GlobMobile(props) {
                             {fs === "compact" && (
                                 <>
                                     <div
+                                        className="gm-corner"
                                         style={{
                                             position: "absolute",
                                             top: 10,
@@ -886,7 +892,7 @@ export default function GlobMobile(props) {
                                     </div>
                                     <button
                                         type="button"
-                                        className="gm-press"
+                                        className="gm-press gm-corner"
                                         aria-label="Відкрити таймер на весь екран"
                                         onClick={openFull}
                                         style={{

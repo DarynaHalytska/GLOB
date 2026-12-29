@@ -32,7 +32,8 @@ export type Pal = {
 }
 
 export { LeafIcon } from "./Art.tsx"
-import { LeafIcon, MiniGlob, Sticker } from "./Art.tsx"
+import { LeafIcon, Sticker } from "./Art.tsx"
+import { AmuletPreview, AuroraLand, AuroraSky, CardPreview, HatPreview, RainPreview, StarsLand, SunsetClouds, SunsetLand } from "./ShopArt.tsx"
 
 export function Leaves({ n, size = 15 }: { n: number; size?: number }) {
     return (
@@ -75,6 +76,8 @@ export function SceneLayer({ scene }: { scene: string }) {
                 {STARS.slice(0, 24).map((s, i) => (
                     <span key={i} className="gm-star" style={{ left: `${s.x}%`, top: `${s.y * 0.6}%`, width: s.s, height: s.s, animationDelay: `${s.d}s` }} />
                 ))}
+                <AuroraSky />
+                <AuroraLand />
             </div>
         )
     if (scene === "scene:stars")
@@ -83,20 +86,32 @@ export function SceneLayer({ scene }: { scene: string }) {
                 {STARS.map((s, i) => (
                     <span key={i} className="gm-star" style={{ left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, animationDelay: `${s.d}s` }} />
                 ))}
-                <div style={{ position: "absolute", right: "10%", top: "10%", width: 54, height: 54, borderRadius: 54, boxShadow: "-12px 8px 0 0 #EAF7B5", transform: "rotate(-20deg)", filter: "drop-shadow(0 0 14px rgba(234,247,181,.6))" }} />
+                <div className="gm-milky" />
+                <span className="gm-shoot" />
+                <svg viewBox="0 0 100 100" aria-hidden="true" style={{ position: "absolute", left: "9%", top: "22%", width: "15%", overflow: "visible" }}>
+                    <circle cx="50" cy="50" r="78" fill="#EAF0FF" opacity=".07" />
+                    <circle cx="50" cy="50" r="62" fill="#EAF0FF" opacity=".1" />
+                    <circle cx="50" cy="50" r="44" fill="#FFF6DA" />
+                    <path d="M 50 6 A 44 44 0 1 1 22 84 A 52 52 0 0 0 50 6 Z" fill="#E9D3B0" opacity=".55" />
+                    <circle cx="36" cy="38" r="7" fill="#E4CDA6" opacity=".7" />
+                    <circle cx="58" cy="62" r="9" fill="#D9BE94" opacity=".6" />
+                    <circle cx="62" cy="30" r="4" fill="#E4CDA6" opacity=".7" />
+                </svg>
+                <StarsLand />
             </div>
         )
     if (scene === "scene:sunset")
         return (
-            <div className="gm-scene" style={{ background: "linear-gradient(180deg, #5A3CC8 0%, #FF5A8A 55%, #FFB36B 100%)" }}>
-                <div className="gm-sun" />
-                <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: "26%", background: "linear-gradient(180deg, rgba(60,20,90,.55), rgba(30,10,60,.85))" }} />
+            <div className="gm-scene" style={{ background: "linear-gradient(180deg, #4B34B8 0%, #C2479F 38%, #FF6F7E 62%, #FFB36B 100%)" }}>
+                <SunsetClouds />
+                <SunsetLand />
             </div>
         )
     if (scene === "scene:deep")
         return (
-            <div className="gm-scene" style={{ background: "#0F1214" }}>
+            <div className="gm-scene" style={{ background: "radial-gradient(120% 90% at 50% 50%, #1C2A25 0%, #0F1615 55%, #0A0E0F 100%)" }}>
                 <div className="gm-breath" />
+                <div className="gm-rings" />
             </div>
         )
     return null
@@ -107,9 +122,15 @@ export const SCENE_CSS = `
 @keyframes gm-drift { 0% { transform: translate(0,0) scale(1); } 100% { transform: translate(12%, 8%) scale(1.15); } }
 .gm-star { position: absolute; border-radius: 50%; background: #fff; animation: gm-twinkle 3.2s ease-in-out infinite; }
 @keyframes gm-twinkle { 0%,100% { opacity: .25; } 50% { opacity: 1; } }
-.gm-sun { position: absolute; left: 50%; bottom: 18%; width: 46%; aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; background: radial-gradient(circle, #FFE9A8 0%, #FFB36B 60%, rgba(255,179,107,0) 72%); animation: gm-sunb 9s ease-in-out infinite alternate; }
-@keyframes gm-sunb { from { transform: translate(-50%, 6%); } to { transform: translate(-50%, -4%); } }
-.gm-breath { position: absolute; left: 50%; top: 50%; width: 80%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle, rgba(179,203,94,.28), rgba(179,203,94,0) 65%); animation: gm-br 8s ease-in-out infinite; }
+.gm-ribbon { filter: blur(5px); animation: gm-ribbon 12s ease-in-out infinite alternate; }
+@keyframes gm-ribbon { from { transform: translateY(-6px) scaleY(.94); } to { transform: translateY(8px) scaleY(1.06); opacity: .75; } }
+.gm-sunsvg { animation: gm-sunb 9s ease-in-out infinite alternate; }
+@keyframes gm-sunb { from { transform: translateY(8px); } to { transform: translateY(-8px); } }
+.gm-milky { position: absolute; left: -20%; top: 8%; width: 140%; height: 34%; transform: rotate(-22deg); background: radial-gradient(50% 50% at 50% 50%, rgba(170,150,255,.34), rgba(120,130,255,.12) 55%, transparent 100%); }
+.gm-shoot { position: absolute; left: 78%; top: 14%; width: 22%; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, rgba(255,255,255,0)); transform: rotate(-28deg); opacity: 0; animation: gm-shoot 9s ease-in infinite 2s; }
+@keyframes gm-shoot { 0%, 90% { opacity: 0; transform: rotate(-28deg) translateX(40%); } 93% { opacity: 1; } 100% { opacity: 0; transform: rotate(-28deg) translateX(-160%); } }
+.gm-rings { position: absolute; left: 50%; top: 50%; width: 74%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: repeating-radial-gradient(circle closest-side, transparent 0 15.5%, rgba(198,226,107,.2) 16% 16.6%, transparent 17%); -webkit-mask: radial-gradient(circle closest-side, #000 30%, transparent 100%); mask: radial-gradient(circle closest-side, #000 30%, transparent 100%); animation: gm-br 8s ease-in-out infinite; }
+.gm-breath { position: absolute; left: 50%; top: 50%; width: 80%; aspect-ratio: 1; transform: translate(-50%,-50%); border-radius: 50%; background: radial-gradient(circle, rgba(198,226,107,.42), rgba(142,108,240,.16) 40%, rgba(142,108,240,0) 68%); animation: gm-br 8s ease-in-out infinite; }
 @keyframes gm-br { 0%,100% { transform: translate(-50%,-50%) scale(.8); opacity: .6; } 50% { transform: translate(-50%,-50%) scale(1.15); opacity: 1; } }
 @keyframes gm-hat { from { opacity: 0; transform: translateY(-30px) rotate(0deg) scale(.6); } }
 `
@@ -398,19 +419,13 @@ export function QuestsCard({ game, c, card }: { game: GameState; c: Pal; card: R
 }
 
 // ---------- shop ----------
-function Preview({ item, dark }: { item: ShopItem; dark: boolean }) {
-    if (item.kind === "hat") return <MiniGlob hat={item.id} size={92} />
-    if (item.kind === "freeze")
-        return (
-            <div style={{ width: 72, height: 72, borderRadius: 24, display: "grid", placeItems: "center", background: "radial-gradient(circle, rgba(127,209,255,.45), rgba(127,209,255,0) 70%)" }}>
-                <LeafIcon size={44} />
-            </div>
-        )
-    if (item.kind === "card") return <div style={{ width: "100%", height: 72, borderRadius: 18, background: cardBackground(item.id, dark, dark ? "linear-gradient(160deg, #262F1E, #141911)" : "linear-gradient(160deg, #FBFFF3, #E2F3BF)") }} />
+function Preview({ item, dark, hat }: { item: ShopItem; dark: boolean; hat: string | null }) {
     return (
-        <div style={{ position: "relative", width: "100%", height: 72, borderRadius: 18, overflow: "hidden", background: item.id === "scene:rain" ? "linear-gradient(180deg, #2B3A2E, #4C6B3F)" : undefined }}>
-            <SceneLayer scene={item.id} />
-            {item.id === "scene:rain" && <div style={{ position: "absolute", inset: 0, background: "repeating-linear-gradient(105deg, rgba(255,255,255,.18) 0 1px, transparent 1px 9px)" }} />}
+        <div aria-hidden="true" style={{ position: "relative", width: "100%", height: 132, borderRadius: 20, overflow: "hidden", isolation: "isolate" }}>
+            {item.kind === "hat" && <HatPreview hat={item.id} dark={dark} />}
+            {item.kind === "freeze" && <AmuletPreview dark={dark} />}
+            {item.kind === "card" && <CardPreview id={item.id} hat={hat} dark={dark} fallback={dark ? "linear-gradient(160deg, #262F1E, #141911)" : "linear-gradient(160deg, #FBFFF3, #E2F3BF)"} />}
+            {item.kind === "scene" && (item.id === "scene:rain" ? <RainPreview /> : <SceneLayer scene={item.id} />)}
         </div>
     )
 }
@@ -462,11 +477,9 @@ export function ShopScreen({ game, c, dark, card }: { game: GameState; c: Pal; d
                     const afford = game.leaves >= it.price
                     const maxed = it.kind === "freeze" && game.freezes >= 3
                     return (
-                        <div key={it.id} style={{ ...card, padding: 12, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, outline: on ? `2px solid ${c.accent}` : "none", outlineOffset: -2 }}>
-                            <div style={{ width: "100%", display: "grid", placeItems: "center", minHeight: 72 }}>
-                                <Preview item={it} dark={dark} />
-                            </div>
-                            <div style={{ textAlign: "center" }}>
+                        <div key={it.id} style={{ ...card, gridColumn: it.kind === "freeze" ? "1 / -1" : undefined, padding: 8, display: "flex", flexDirection: "column", alignItems: "center", gap: 10, outline: on ? `2px solid ${c.accent}` : "none", outlineOffset: -2 }}>
+                            <Preview item={it} dark={dark} hat={game.equipped.hat} />
+                            <div style={{ textAlign: "center", flex: 1 }}>
                                 <div style={{ fontSize: 14, fontWeight: 700 }}>{it.name}</div>
                                 {it.note && <div style={{ fontSize: 11, color: c.muted, marginTop: 2, lineHeight: 1.3 }}>{it.note}</div>}
                                 {it.kind === "freeze" && <div style={{ fontSize: 11, color: c.muted, marginTop: 2 }}>Маєш: {game.freezes}/3</div>}

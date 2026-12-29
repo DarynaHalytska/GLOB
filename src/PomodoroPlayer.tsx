@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react"
 import { addPropertyControls, ControlType } from "framer"
 import { useHotkey } from "./GlobOverrides.tsx"
+import { SessionSound } from "./sessionSound.ts"
 
 type Phase = "focus" | "break"
 type Status = "ready" | "running" | "paused"
@@ -16,6 +17,7 @@ export default function PomodoroPlayer(props) {
     const {
         video,
         poster,
+        ambience,
         endSound,
         focusMinutes = 25,
         breakMinutes = 5,
@@ -41,9 +43,8 @@ export default function PomodoroPlayer(props) {
         graceSeconds = 10,
         shadow = "0px 8px 26px 0px rgba(23, 28, 24, 0.15)",
         videoAlt = "Фонове відео: дощ у лісі",
-        soundCaption = "[Звук: шум дощу]",
-        chimeCaption = "[Звуковий сигнал]",
-        showCaptions = true,
+        compact = false,
+        artwork,
         style,
     } = props
 
@@ -56,7 +57,6 @@ export default function PomodoroPlayer(props) {
     const [message, setMessage] = useState("")
     const [confirming, setConfirming] = useState(false)
     const [muted, setMuted] = useState(false)
-    const [captions, setCaptions] = useState(showCaptions)
     const [videoState, setVideoState] = useState<"loading" | "ready" | "error">(
         video ? "loading" : "ready"
     )
@@ -64,7 +64,9 @@ export default function PomodoroPlayer(props) {
     const endAt = useRef(0)
     const finishing = useRef(false)
     const videoRef = useRef<HTMLVideoElement>(null)
-    const audioCtx = useRef<AudioContext | null>(null)
+    const soundRef = useRef<SessionSound | null>(null)
+    if (!soundRef.current) soundRef.current = new SessionSound()
+    const sound = soundRef.current
     const ringRef = useRef<HTMLButtonElement>(null)
     const endRef = useRef<HTMLButtonElement>(null)
     const dialogRef = useRef<HTMLDivElement>(null)
@@ -93,38 +95,69 @@ export default function PomodoroPlayer(props) {
         else v.pause()
     }, [status, phase, videoInBreak, video])
 
-    const unlockAudio = () => {
-        if (endSound || typeof window === "undefined") return
-        const Ctx = window.AudioContext || (window as any).webkitAudioContext
-        if (!Ctx) return
-        if (!audioCtx.current) audioCtx.current = new Ctx()
-        audioCtx.current.resume()
-    }
+    // ---------- звук ----------
+    useEffect(() => sound.preload(ambience, endSound), [ambience, endSound])
+    useEffect(() => () => sound.dispose(), [])
 
-    const playChime = () => {
-        if (endSound) {
-            const a = new Audio(endSound)
-            a.play().catch(() => {})
-            return
+    // Ефект спрацьовує синхронно після натискання, тому iOS дозволяє відтворення.
+    useEffect(() => {
+        if (status === "running") {
+            sound.setMuted(muted)
+            if (ambience)
+                sound.play({
+                    ambience,
+                    chime: endSound,
+                    totalMs: total,
+                    position: () => total - Math.max(0, endAt.current - Date.now()),
+                })
+            else {
+                sound.pause()
+                sound.arm(endSound)
+            }
+        } else if (status === "paused") sound.pause()
+        else if (!finishing.current) sound.stop()
+    }, [status, phase, ambience, endSound, total])
+
+    useEffect(() => {
+        if (status === "running") sound.setMuted(muted)
+    }, [muted])
+
+    // Повернулись у застосунок: оживляємо відео і, якщо звук перервав дзвінок, звук.
+    useEffect(() => {
+        if (status !== "running") return
+        const onVisible = () => {
+            if (document.visibilityState !== "visible" || Date.now() >= endAt.current) return
+            videoRef.current?.play().catch(() => {})
+            sound.resume()
         }
-        const ctx = audioCtx.current
-        if (!ctx) return
-        const now = ctx.currentTime
-        const notes = [659.25, 880, 1046.5]
-        notes.forEach((freq, i) => {
-            const t = now + i * 0.22
-            const osc = ctx.createOscillator()
-            const gain = ctx.createGain()
-            osc.type = "sine"
-            osc.frequency.value = freq
-            gain.gain.setValueAtTime(0.0001, t)
-            gain.gain.exponentialRampToValueAtTime(0.25, t + 0.02)
-            gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.9)
-            osc.connect(gain).connect(ctx.destination)
-            osc.start(t)
-            osc.stop(t + 1)
+        document.addEventListener("visibilitychange", onVisible)
+        window.addEventListener("pageshow", onVisible)
+        return () => {
+            document.removeEventListener("visibilitychange", onVisible)
+            window.removeEventListener("pageshow", onVisible)
+        }
+    }, [status])
+
+    // Плеєр на екрані блокування: назва сесії, пауза й продовження.
+    const toggleRef = useRef<() => void>(() => {})
+    useEffect(() => {
+        const ms = typeof navigator !== "undefined" ? navigator.mediaSession : undefined
+        if (!ms || !ambience || status === "ready") return
+        ms.metadata = new MediaMetadata({
+            title: phase === "focus" ? "Фокус-сесія" : "Перерва",
+            artist: "GLOB",
+            artwork: artwork ? [{ src: artwork, sizes: "512x512", type: "image/png" }] : [],
         })
-    }
+        ms.playbackState = status === "running" ? "playing" : "paused"
+        ms.setActionHandler("play", () => (status === "running" ? sound.resume() : toggleRef.current()))
+        ms.setActionHandler("pause", () => status === "running" && toggleRef.current())
+        return () => {
+            ms.setActionHandler("play", null)
+            ms.setActionHandler("pause", null)
+            ms.playbackState = "none"
+            ms.metadata = null
+        }
+    }, [status, phase, ambience, artwork])
 
     const goTo = (next: Phase, text: string) => {
         setPhase(next)
@@ -152,19 +185,13 @@ export default function PomodoroPlayer(props) {
     const finish = () => {
         if (finishing.current) return
         finishing.current = true
-        playChime()
+        sound.finish(endSound)
         if (phase === "focus") {
-            goTo(
-                "break",
-                `${captions ? chimeCaption + " " : ""}Сесію завершено! Час на перерву`
-            )
+            goTo("break", "Сесію завершено! Час на перерву")
             sendGlob("focusComplete")
             onFocusComplete?.()
         } else {
-            goTo(
-                "focus",
-                `${captions ? chimeCaption + " " : ""}Повернутись до роботи`
-            )
+            goTo("focus", "Повернутись до роботи")
             onBreakComplete?.()
         }
     }
@@ -185,12 +212,12 @@ export default function PomodoroPlayer(props) {
             setStatus("paused")
             return
         }
-        unlockAudio()
         finishing.current = false
         endAt.current = Date.now() + remaining
         setMessage("")
         setStatus("running")
     }
+    toggleRef.current = toggle
 
     const endEarly = () => {
         if (phase === "focus") {
@@ -239,13 +266,8 @@ export default function PomodoroPlayer(props) {
         toggle()
     })
 
-    useHotkey(["c", "с", "KeyC"], (e) => {
-        e.preventDefault()
-        setCaptions((c) => !c)
-    })
-
     useHotkey(["m", "ь", "KeyM"], (e) => {
-        if (!video) return
+        if (!ambience) return
         e.preventDefault()
         setMuted((m) => !m)
     })
@@ -282,12 +304,6 @@ export default function PomodoroPlayer(props) {
     const running = status === "running"
     const phaseLabel = phase === "focus" ? "Фокус" : "Перерва"
     const showEnd = phase === "break" || status !== "ready"
-    const videoPlaying =
-        !!video &&
-        videoState !== "error" &&
-        running &&
-        (phase === "focus" || videoInBreak)
-    const showCaption = captions && videoPlaying && !muted && !!soundCaption
 
     const pill = (bg: string, color: string) => ({
         border: "none",
@@ -366,7 +382,7 @@ export default function PomodoroPlayer(props) {
                     title={videoAlt}
                     src={video}
                     poster={poster?.src}
-                    muted={muted}
+                    muted
                     loop
                     playsInline
                     preload="auto"
@@ -560,7 +576,7 @@ export default function PomodoroPlayer(props) {
                     justifyContent: "center",
                 }}
             >
-                {video && (
+                {ambience && (
                     <button
                         className="glob-mute"
                         aria-keyshortcuts="M"
@@ -568,8 +584,8 @@ export default function PomodoroPlayer(props) {
                         onClick={() => setMuted((m) => !m)}
                         aria-label={
                             muted
-                                ? "Увімкнути звук відео"
-                                : "Вимкнути звук відео"
+                                ? "Увімкнути звук дощу"
+                                : "Вимкнути звук дощу"
                         }
                         style={{
                             ...pill("rgba(0,0,0,0.45)", "#fff"),
@@ -606,78 +622,25 @@ export default function PomodoroPlayer(props) {
                         </svg>
                     </button>
                 )}
-                {video && (
-                    <button
-                        className="glob-mute"
-                        aria-keyshortcuts="C"
-                        aria-pressed={captions}
-                        aria-label={
-                            captions
-                                ? "Вимкнути субтитри звуку"
-                                : "Увімкнути субтитри звуку"
-                        }
-                        onClick={() => setCaptions((c) => !c)}
-                        style={{
-                            ...pill(
-                                captions
-                                    ? "rgba(255,255,255,0.9)"
-                                    : "rgba(0,0,0,0.45)",
-                                captions ? "#1E2321" : "#fff"
-                            ),
-                            position: "absolute",
-                            right: 0,
-                            top: "50%",
-                            transform: "translateY(-50%)",
-                            padding: "6px 9px",
-                            fontSize: 11,
-                            fontWeight: 700,
-                            letterSpacing: 0.5,
-                        }}
-                    >
-                        CC
-                    </button>
-                )}
                 {showEnd && (
                     <button
                         ref={endRef}
                         className="glob-btn"
                         onClick={endEarly}
-                        style={pill("#fff", "#1E2321")}
+                        style={{
+                            ...pill("#fff", "#1E2321"),
+                            ...(compact && {
+                                position: "absolute",
+                                right: 0,
+                                padding: "8px 13px",
+                                fontSize: 12,
+                            }),
+                        }}
                     >
-                        {phase === "focus" ? endLabel : skipLabel}
+                        {phase === "focus" ? endLabel : compact ? "Пропустити" : skipLabel}
                     </button>
                 )}
             </div>
-
-            {showCaption && (
-                <div
-                    aria-live="polite"
-                    style={{
-                        position: "absolute",
-                        left: 14,
-                        right: 14,
-                        bottom: 56,
-                        display: "flex",
-                        justifyContent: "center",
-                        pointerEvents: "none",
-                    }}
-                >
-                    <span
-                        style={{
-                            background: "rgba(0,0,0,0.7)",
-                            color: "#fff",
-                            borderRadius: 6,
-                            padding: "2px 7px",
-                            fontSize: 10,
-                            fontWeight: 500,
-                            lineHeight: 1.3,
-                            textAlign: "center",
-                        }}
-                    >
-                        {soundCaption}
-                    </span>
-                </div>
-            )}
 
             {confirming && (
                 <div
@@ -776,6 +739,11 @@ addPropertyControls(PomodoroPlayer, {
         allowedFileTypes: ["mp4", "webm", "mov"],
     },
     poster: { type: ControlType.ResponsiveImage, title: "Обкладинка" },
+    ambience: {
+        type: ControlType.File,
+        title: "Фоновий звук",
+        allowedFileTypes: ["mp3"],
+    },
     endSound: {
         type: ControlType.File,
         title: "Звук кінця",
@@ -877,23 +845,6 @@ addPropertyControls(PomodoroPlayer, {
         title: "Опис відео",
         defaultValue: "Фонове відео: дощ у лісі",
         displayTextArea: true,
-    },
-    soundCaption: {
-        type: ControlType.String,
-        title: "Субтитр звуку",
-        defaultValue: "[Звук: шум дощу]",
-    },
-    chimeCaption: {
-        type: ControlType.String,
-        title: "Субтитр сигналу",
-        defaultValue: "[Звуковий сигнал]",
-    },
-    showCaptions: {
-        type: ControlType.Boolean,
-        title: "Субтитри",
-        defaultValue: true,
-        enabledTitle: "Увімк.",
-        disabledTitle: "Вимк.",
     },
     endLabel: {
         type: ControlType.String,
